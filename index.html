@@ -1368,41 +1368,54 @@ function initApp() {
     { type: "stock_rack",      x: xBackEast - 0.42, y: yPartition + 5.03, rot: 0 },
   ];
 
-  // 1-Click "Lobby Tournament Mode" (all 6 tables moved into the 30x20 ft Lobby in 3 vertical columns!)
+  // 1-Click "Lobby Tournament Mode": Full Two-Wing Swap!
+  //   - Front 30x20 ft Lobby -> Spacious 6-Table (36-seat) Tournament Arena (9.35 ft column spacing, airy aisles!)
+  //   - Left 14x60 ft Wing   -> Flagship Retail Showroom (Twin Oak Front Desk, Shanks, Stepped 777 Slab Island,
+  //                             6 Tall Card Cases, 2 LED Consoles + Rear Collector Lounge & Trade Counter!)
   const LOBBY_TOURNAMENT_LAYOUT = [
-    // Lobby: Front Desk nudged slightly back to Y = 5.18 m to squeeze in 3 vertical columns of 2 tables (36 seats)
-    { type: "oak_counter",     x: recCX - 0.80, y: yFrontEnd - 0.92, rot: 0 },
-    { type: "oak_counter",     x: recCX + 0.80, y: yFrontEnd - 0.92, rot: 0 },
-    // 3 vertical columns × 2 pushed end-to-end 6x2.5 ft tables (shows exact real-world clearances!)
-    { type: "tourn_table",     x: 5.85,  y: 1.78, rot: Math.PI * 0.5 },
-    { type: "tourn_table",     x: 5.85,  y: 3.63, rot: Math.PI * 0.5 },
-    { type: "tourn_table",     x: 8.15,  y: 1.78, rot: Math.PI * 0.5 },
-    { type: "tourn_table",     x: 8.15,  y: 3.63, rot: Math.PI * 0.5 },
-    { type: "tourn_table",     x: 10.45, y: 1.78, rot: Math.PI * 0.5 },
-    { type: "tourn_table",     x: 10.45, y: 3.63, rot: Math.PI * 0.5 },
-    // Stepped 777 Slab Island pushed tightly against East Slab Wall (shows how tight 6 tables + island is!)
-    { type: "slab_island",     x: xLobbyEast - 0.96, y: 3.05, rot: 0 },
-    { type: "shanks",          x: 35.8 * FT, y: yFrontEnd - 0.88, rot: 0 },
-    { type: "plant",           x: xLobbyEast - 0.55, y: 0.95, rot: 0 },
+    // --- FRONT 30x20 ft LOBBY: SPACIOUS 6-TABLE TOURNAMENT ARENA ---
+    // 3 vertical columns (X = 6.10, 8.95, 11.80 m -> 9.35 ft center-to-center = 4+ ft walking lanes!)
+    // × 2 nicely spaced rows (Y = 1.82 & 4.44 m -> 2.5 ft cross-aisle + 3 ft front door clearance!)
+    { type: "tourn_table",     x: 6.10,  y: 1.82, rot: Math.PI * 0.5 },
+    { type: "tourn_table",     x: 6.10,  y: 4.44, rot: Math.PI * 0.5 },
+    { type: "tourn_table",     x: 8.95,  y: 1.82, rot: Math.PI * 0.5 },
+    { type: "tourn_table",     x: 8.95,  y: 4.44, rot: Math.PI * 0.5 },
+    { type: "tourn_table",     x: 11.80, y: 1.82, rot: Math.PI * 0.5 },
+    { type: "tourn_table",     x: 11.80, y: 4.44, rot: Math.PI * 0.5 },
+    { type: "shoji",           x: 24.8 * FT, y: 0.45, rot: 0.14 },
+    { type: "shoji",           x: 33.2 * FT, y: 0.45, rot: -0.14 },
+    { type: "plant",           x: xLobbyEast - 0.55, y: 0.65, rot: 0 },
     { type: "plant",           x: xDiv + 0.55, y: yFrontEnd - 0.55, rot: 0 },
-    { type: "card_case",       x: 16.2 * FT, y: 0.34, rot: 0 },
-    { type: "card_case",       x: 19.2 * FT, y: 0.34, rot: 0 },
-    { type: "card_case",       x: 22.2 * FT, y: 0.34, rot: 0 },
-    { type: "card_case",       x: 35.8 * FT, y: 0.34, rot: 0 },
-    { type: "card_case",       x: 38.8 * FT, y: 0.34, rot: 0 },
-    { type: "card_case",       x: 41.8 * FT, y: 0.34, rot: 0 },
-    { type: "shoji",           x: 24.8 * FT, y: 0.58, rot: 0.18 },
-    { type: "shoji",           x: 33.2 * FT, y: 0.58, rot: -0.18 },
-    // Lounge (unchanged, Tournament Hall now open!)
-    { type: "marble_desk",     x: 2.15, y: 1.65, rot: 0 },
-    { type: "chrome_sofa",     x: 2.15, y: 2.52, rot: 0 },
-    { type: "chrome_armchair", x: 0.62, y: 3.65, rot: 0 },
-    { type: "coffee_table",    x: 1.95, y: 3.65, rot: 0 },
-    { type: "ottoman",         x: 2.82, y: 3.55, rot: 0 },
-    { type: "ottoman",         x: 3.08, y: 3.98, rot: 0 },
-    { type: "ottoman",         x: 2.62, y: 4.10, rot: 0 },
-    { type: "chrome_sofa",     x: xDiv - 0.52, y: 12.15, rot: -Math.PI * 0.5 },
-    // Backroom Front & Back
+
+    // --- LEFT 14x60 ft WING: FLAGSHIP RETAIL SHOWROOM & COLLECTOR GALLERY ---
+    // 1. Front Checkout Zone (staff sees BOTH Lobby Tournament Room & entire 60 ft Retail Gallery!)
+    { type: "oak_counter",     x: 1.40, y: 1.65, rot: Math.PI },
+    { type: "oak_counter",     x: 2.98, y: 1.65, rot: Math.PI },
+    { type: "shanks",          x: 3.45, y: 6.55, rot: 0 },
+    { type: "plant",           x: 0.52, y: 5.35, rot: 0 },
+
+    // 2. Central Collector Gallery (5-Tier Stepped 777 Slab Island centerpiece + 6 Tall Card Cases + 2 LED Consoles!)
+    { type: "slab_island",     x: 2.35, y: 9.25, rot: 0 },
+    { type: "card_case",       x: 0.42, y: 7.40, rot: -Math.PI * 0.5 },
+    { type: "card_case",       x: 0.42, y: 8.35, rot: -Math.PI * 0.5 },
+    { type: "card_case",       x: 0.42, y: 9.30, rot: -Math.PI * 0.5 },
+    { type: "card_case",       x: 0.42, y: 10.25, rot: -Math.PI * 0.5 },
+    { type: "card_case",       x: 0.42, y: 11.20, rot: -Math.PI * 0.5 },
+    { type: "card_case",       x: 0.42, y: 12.15, rot: -Math.PI * 0.5 },
+    { type: "led_console",     x: xDiv - 0.46, y: 8.55, rot: Math.PI * 0.5 },
+    { type: "led_console",     x: xDiv - 0.46, y: 10.45, rot: Math.PI * 0.5 },
+
+    // 3. Rear VIP Collector Lounge & Trade-In Counter (under the warm Japanese lanterns!)
+    { type: "marble_desk",     x: 1.55, y: 16.55, rot: Math.PI },
+    { type: "chrome_sofa",     x: xDiv - 0.56, y: 14.40, rot: -Math.PI * 0.5 },
+    { type: "chrome_armchair", x: 0.72, y: 14.35, rot: 0 },
+    { type: "coffee_table",    x: 2.15, y: 14.35, rot: 0 },
+    { type: "ottoman",         x: 1.75, y: 13.30, rot: 0 },
+    { type: "ottoman",         x: 2.35, y: 13.25, rot: 0 },
+    { type: "ottoman",         x: 2.05, y: 15.35, rot: 0 },
+    { type: "plant",           x: xDiv - 0.55, y: 12.60, rot: 0 },
+
+    // --- BACKROOM FRONT & BACK (UNCHANGED) ---
     { type: "vending",         x: xBackEast - 0.44, y: CFG.brY1 + 0.75, rot: 0 },
     { type: "vending",         x: xBackEast - 0.44, y: CFG.brY1 + 1.88, rot: 0 },
     { type: "microwave_bar",   x: xBackEast - 0.36, y: yPartition - 0.92, rot: 0 },
@@ -1544,8 +1557,8 @@ function initApp() {
     document.getElementById("btn-tourn-mode-m").classList.toggle("active", lobbyTournMode);
     loadLayout(lobbyTournMode ? LOBBY_TOURNAMENT_LAYOUT : DEFAULT_LAYOUT);
     if (lobbyTournMode) {
-      flyTo("02_topdown");
-      showToast("Lobby Tournament Mode: 6 tables (36 seats) in 3 vertical columns — toggle OFF anytime!");
+      flyTo("01_dollhouse");
+      showToast("Swapped! Lobby = spacious 6-table Arena • Left Wing = Oak Front Desk, 777 Slab Island & Card Gallery!");
     } else {
       showToast("Restored standard Retail Lobby + Tournament Hall layout");
     }
