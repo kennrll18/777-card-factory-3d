@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>777 Card Factory — Interactive 3D Store &amp; Backroom Viewer (Three.js)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+    overscroll-behavior: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: #0b1120; color: #f8fafc;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  #canvas-container { position: fixed; inset: 0; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  .hud { transition: opacity 0.25s ease; }
+  .hud.hidden { opacity: 0; pointer-events: none; }
+
+  #top-bar {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    pointer-events: none; z-index: 20; flex-wrap: wrap;
+  }
+  .panel {
+    pointer-events: auto;
+    background: rgba(11, 17, 32, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 9px 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.42);
+  }
+  .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand h1 { font-size: 14px; font-weight: 800; letter-spacing: 0.3px; color: #f8fafc; line-height: 1.2; }
+  .brand h1 span { color: #f59e0b; }
+  .brand p { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  .mobile-actions { display: none; align-items: center; gap: 6px; }
+
+  .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    color: #e2e8f0;
+    font-size: 12px; font-weight: 500;
+    padding: 6px 10px; border-radius: 8px;
+    cursor: pointer; transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
+  .btn:active { transform: scale(0.96); }
+  .btn.active {
+    background: #f59e0b; border-color: #fbbf24; color: #0f172a; font-weight: 700;
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+  }
+  .btn.cool.active {
+    background: #0ea5e9; border-color: #38bdf8; color: #fff;
+    box-shadow: 0 0 14px rgba(14, 165, 233, 0.45);
+  }
+  .btn.purple.active {
+    background: #8b5cf6; border-color: #a78bfa; color: #fff;
+    box-shadow: 0 0 14px rgba(139, 92, 246, 0.45);
+  }
+  .sep { width: 1px; height: 20px; background: rgba(255,255,255,0.14); margin: 0 2px; }
+
+  #help-pill {
+    position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; color: #cbd5e1; padding: 6px 12px; z-index: 18;
+    white-space: nowrap; pointer-events: none;
+  }
+  #help-pill kbd {
+    background: rgba(255,255,255,0.14); border-radius: 4px;
+    padding: 1px 5px; font-family: inherit; font-size: 10px; color: #fff;
+  }
+
+  #camera-dock {
+    position: fixed;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 50%; transform: translateX(-50%);
+    max-width: calc(100vw - 24px);
+    display: flex; align-items: center; gap: 6px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    z-index: 20; padding: 8px 10px;
+  }
+  #camera-dock::-webkit-scrollbar { display: none; }
+
+  #touch-pad {
+    display: none;
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
+    flex-direction: column; gap: 8px; z-index: 20;
+  }
+  .fab {
+    width: 42px; height: 42px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(11, 17, 32, 0.84);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: #f8fafc; font-size: 18px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+  }
+  .fab:active { background: #f59e0b; color: #0f172a; transform: scale(0.94); }
+
+  #label-layer { position: fixed; inset: 0; pointer-events: none; z-index: 10; overflow: hidden; }
+  .room-label {
+    position: absolute; transform: translate(-50%, -50%);
+    background: rgba(11, 17, 32, 0.84);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: #fef3c7; font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
+    padding: 3px 7px; border-radius: 6px; white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    transition: opacity 0.2s ease;
+  }
+
+  #error-banner {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(11,17,32,0.95); align-items: center; justify-content: center; padding: 24px;
+  }
+  #error-banner .box {
+    max-width: 460px; background: #1e293b; border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 14px; padding: 22px; text-align: center;
+  }
+  #error-banner h2 { font-size: 17px; margin-bottom: 8px; }
+  #error-banner p { font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+
+  @media (max-width: 820px) {
+    #top-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+    .brand p { display: none; }
+    .mobile-actions { display: flex; }
+    #options-panel { display: none; }
+    #options-panel.open { display: flex; }
+    #help-pill { display: none; }
+    #touch-pad { display: flex; }
+    .btn { padding: 8px 11px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="canvas-container"></div>
+<div id="label-layer"></div>
+
+<div id="top-bar" class="hud">
+  <div class="panel brand">
+    <div class="brand-row">
+      <div>
+        <h1><span>777</span> CARD FACTORY — 3D Blueprint</h1>
+        <p>30 × 60 ft Storefront • New Oak Desk &amp; Slab Island • Relocated Lounge Desk • Backroom Buildout</p>
+      </div>
+      <div class="mobile-actions">
+        <button id="btn-cutaway-m" class="btn active">Cutaway</button>
+        <button id="btn-options-m" class="btn">Options</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="options-panel" class="panel toolbar">
+    <button class="btn active" data-mood="showroom">Evening Showroom</button>
+    <button class="btn cool" data-mood="bright">Bright Retail</button>
+    <button class="btn purple" data-mood="neon">Late-Night Neon</button>
+    <div class="sep"></div>
+    <button id="btn-cutaway" class="btn active">Ceiling Cutaway: ON</button>
+    <button id="btn-labels" class="btn active">Labels: ON</button>
+    <button id="btn-shot" class="btn">Save PNG</button>
+  </div>
+</div>
+
+<div id="help-pill" class="panel hud">
+  <strong>Controls:</strong> Drag Orbit • Right/Shift-Drag Pan • Scroll Zoom • <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Walk • <kbd>H</kbd> Hide UI
+</div>
+
+<div id="touch-pad" class="hud">
+  <button id="btn-zoom-in" class="fab" aria-label="Zoom In">+</button>
+  <button id="btn-zoom-out" class="fab" aria-label="Zoom Out">&minus;</button>
+  <button id="btn-reset" class="fab" aria-label="Reset View">&#8634;</button>
+</div>
+
+<div id="camera-dock" class="panel hud">
+  <button class="btn active" data-cam="01_dollhouse">1. Dollhouse 3D</button>
+  <button class="btn" data-cam="02_topdown">2. Top-Down Plan</button>
+  <button class="btn" data-cam="03_storefront">3. Storefront Ext</button>
+  <button class="btn" data-cam="04_lobby_hero">4. Lobby Hero</button>
+  <button class="btn" data-cam="05_slab_island">5. 777 Slab Island</button>
+  <button class="btn" data-cam="06_lounge">6. Lounge &amp; Old Desk</button>
+  <button class="btn" data-cam="07_tournament">7. Tournament Hall</button>
+  <button class="btn" data-cam="08_vending_rns">8. Vending &amp; Rip n Ship</button>
+  <button class="btn" data-cam="09_podcast_stock">9. Podcast / Office / Stock</button>
+</div>
+
+<div id="error-banner">
+  <div class="box">
+    <h2>Three.js could not load</h2>
+    <p>Please check your internet connection so the browser can load Three.js from CDN (<code>cdn.jsdelivr.net</code> or <code>unpkg.com</code>), then refresh.</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+(function() {
+function boot() {
+  if (typeof THREE !== "undefined") { initApp(); return; }
+  var s = document.createElement("script");
+  s.src = "https://unpkg.com/three@0.147.0/build/three.min.js";
+  s.onload = initApp;
+  s.onerror = function() { document.getElementById("error-banner").style.display = "flex"; };
+  document.head.appendChild(s);
+}
+
+function initApp() {
+  if (typeof THREE === "undefined") {
+    document.getElementById("error-banner").style.display = "flex";
+    return;
+  }
+
+  // =========================================================================
+  // 1. BLUEPRINT CONFIG (1 ft = 0.3048 m, matches config.py foot-for-foot)
+  //    Blueprint (X East, Y North/Back, Z Up) -> Three.js (x = X, y = Z, z = -Y)
+  // =========================================================================
+  const FT = 0.3048;
+  const CFG = {
+    xDiv: 14 * FT,          // 4.267 m (Lounge / Tournament width)
+    xBackEast: 28 * FT,     // 8.534 m (Backroom East wall & 14 ft Garage bay)
+    xLobbyEast: 30 * FT,    // 9.144 m (Total 30 ft front width)
+    yFrontEnd: 20 * FT,     // 6.096 m (Lobby & Lounge depth)
+    yPartition: 40 * FT,    // 12.192 m (Green PARTITION line)
+    yBack: 60 * FT,         // 18.288 m (60 ft back wall + Garage door)
+    loungeStubY: 5 * FT,    // Blueprint "5" wall stub
+    loungeDoorW: 5 * FT,    // Noren curtain doorway width
+    brX0: 14 * FT, brX1: 19 * FT,
+    brY0: 20 * FT, brY1: 26 * FT,
+    H: 3.15,                // Main ceiling height (~10.3 ft)
+    soffitH: 2.72,          // Lowered Lobby Reception soffit
+    parapetH: 5.15,         // Exterior terracotta parapet
+    extT: 0.22,
+    intT: 0.14,
+  };
+
+  function bp(x, y, z) { return new THREE.Vector3(x, z, -y); }
+
+  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 820;
+
+  // =========================================================================
+  // 2. RENDERER & SCENE SETUP (Mobile-Optimized 60 FPS)
+  // =========================================================================
+  const container = document.getElementById("canvas-container");
+  const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // Baked shadows -> huge mobile FPS win!
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0f172a);
+  scene.fog = new THREE.FogExp2(0x162035, 0.008);
+
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.08, 220);
+
+  // =========================================================================
+  // 3. PROCEDURAL CANVAS PBR & BRANDING TEXTURES
+  // =========================================================================
+  function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    drawFn(c.getContext("2d"), w, h);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    if (repeatX !== 1 || repeatY !== 1) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+    }
+    return tex;
+  }
+
+  // Glossy white veined marble porcelain tiles
+  const texWhiteMarble = makeCanvasTex(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#f0f2f5";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(148,163,184,0.38)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 18; i++) {
+      ctx.beginPath();
+      let x = Math.random() * w, y = Math.random() * h;
+      ctx.moveTo(x, y);
+      for (let s = 0; s < 6; s++) {
+        x += (Math.random() - 0.35) * 95;
+        y += (Math.random() - 0.35) * 95;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    // Crisp tile grout lines (2x2 tiles per repeat)
+    ctx.strokeStyle = "rgba(100,116,139,0.28)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, w / 2, h / 2);
+    ctx.strokeRect(w / 2, 0, w / 2, h / 2);
+    ctx.strokeRect(0, h / 2, w / 2, h / 2);
+    ctx.strokeRect(w / 2, h / 2, w / 2, h / 2);
+  }, 6, 12);
+
+  // Dark charcoal veined marble (relocated old front desk)
+  const texDarkMarble = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#1c1f24";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(226,232,240,0.32)";
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 14; i++) {
+      ctx.beginPath();
+      let x = Math.random() * w, y = Math.random() * h;
+      ctx.moveTo(x, y);
+      for (let s = 0; s < 5; s++) {
+        x += (Math.random() - 0.3) * 70;
+        y += (Math.random() - 0.3) * 70;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }, 2, 2);
+
+  // Light natural oak woodgrain
+  const texLightOak = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#cfa574";
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 3) {
+      ctx.fillStyle = y % 6 === 0 ? "rgba(139,94,52,0.16)" : "rgba(255,240,218,0.12)";
+      ctx.fillRect(0, y, w, 2);
+    }
+  }, 2, 2);
+
+  // Acoustic 2x4 ceiling grid
+  const texCeiling = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#e5e7eb";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#9ca3af";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(1, 1, w - 2, h / 2 - 2);
+    ctx.strokeRect(1, h / 2 + 1, w - 2, h / 2 - 2);
+  }, 8, 16);
+
+  // Exterior "777 CARD FACTORY" Marquee Sign
+  const texMarquee = makeCanvasTex(512, 128, (ctx, w, h) => {
+    ctx.fillStyle = "#111317";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 18;
+    ctx.fillStyle = "#fca5a5";
+    ctx.font = "900 72px Georgia, serif";
+    ctx.fillText("777", 28, 88);
+    ctx.shadowColor = "#facc15"; ctx.shadowBlur = 12;
+    ctx.fillStyle = "#fde047";
+    ctx.font = "800 38px Arial, sans-serif";
+    ctx.fillText("CARD FACTORY", 185, 78);
+  });
+
+  // Interior Golden Straw-Hat "777 CARD FACTORY" Neon Wall Sign
+  const texInteriorNeon = makeCanvasTex(512, 320, (ctx, w, h) => {
+    ctx.fillStyle = "#26221e";
+    ctx.fillRect(0, 0, w, h);
+    ctx.shadowColor = "#fbbf24"; ctx.shadowBlur = 24;
+    // Straw hat top arc
+    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.arc(w / 2, 118, 72, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = "#ef4444"; ctx.fillRect(w / 2 - 70, 96, 140, 18);
+    ctx.beginPath(); ctx.moveTo(w / 2 - 110, 120); ctx.lineTo(w / 2 + 110, 120); ctx.stroke();
+    ctx.fillStyle = "#fef08a";
+    ctx.font = "900 36px Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("777", w / 2, 92);
+    ctx.font = "900 58px Arial, sans-serif";
+    ctx.fillText("CARD", w / 2, 188);
+    ctx.font = "800 40px Arial, sans-serif";
+    ctx.fillText("FACTORY", w / 2, 238);
+  });
+
+  // Gold "777 | CARD FACTORY" Plinth Sign for the New Stepped Slab Island
+  const texIslandBadge = makeCanvasTex(512, 128, (ctx, w, h) => {
+    ctx.fillStyle = "#0a0c10";
+    ctx.fillRect(0, 0, w, h);
+    ctx.shadowColor = "#f59e0b"; ctx.shadowBlur = 14;
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "900 72px Georgia, serif";
+    ctx.fillText("777", 54, 88);
+    ctx.fillRect(212, 24, 5, 78);
+    ctx.font = "800 32px Arial, sans-serif";
+    ctx.fillText("CARD", 234, 58);
+    ctx.fillText("FACTORY", 234, 96);
+  });
+
+  // Tokyo Cyberpunk Storefront Window Mural Texture
+  const texStorefront = makeCanvasTex(1024, 512, (ctx, w, h) => {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "#0b0f26");
+    grad.addColorStop(0.65, "#1b1138");
+    grad.addColorStop(1, "#2a1230");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+    // Rainy neon reflections
+    for (let i = 0; i < 42; i++) {
+      ctx.fillStyle = i % 3 === 0 ? "rgba(236,72,153,0.45)" : (i % 3 === 1 ? "rgba(56,189,248,0.45)" : "rgba(250,204,21,0.42)");
+      ctx.fillRect(190 + (i * 17) % 640, 70 + (i * 31) % 390, 12, 48 + (i % 4) * 24);
+    }
+    // Left badges (TOKYO, COLLECTIBLES, TRADING CARDS)
+    const leftBoxes = [["東京", "TOKYO", "#fb923c"], ["コレクタブルズ", "COLLECTIBLES", "#2dd4bf"], ["トレカ", "TRADING CARDS", "#f472b6"]];
+    leftBoxes.forEach((b, idx) => {
+      const y = 38 + idx * 145;
+      ctx.fillStyle = "rgba(10,12,20,0.85)"; ctx.fillRect(22, y, 165, 115);
+      ctx.strokeStyle = b[2]; ctx.lineWidth = 4; ctx.strokeRect(22, y, 165, 115);
+      ctx.fillStyle = b[2]; ctx.textAlign = "center";
+      ctx.font = "700 30px sans-serif"; ctx.fillText(b[0], 104, y + 52);
+      ctx.font = "700 17px Arial, sans-serif"; ctx.fillText(b[1], 104, y + 90);
+    });
+    // Center neon "CARD SHOP"
+    ctx.fillStyle = "rgba(10,12,20,0.75)"; ctx.fillRect(465, 48, 92, 260);
+    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4; ctx.strokeRect(465, 48, 92, 260);
+    ctx.fillStyle = "#fde047"; ctx.font = "800 22px Arial, sans-serif";
+    ctx.fillText("CARD", 511, 165); ctx.fillText("SHOP", 511, 198);
+    // Right badges (NARUTO, POKEMON, ONE PIECE, DRAGON BALL)
+    const rightBoxes = [["ナルト", "NARUTO", "#fb923c"], ["ポケモン", "POKÉMON", "#38bdf8"], ["ワンピース", "ONE PIECE", "#f472b6"], ["ドラゴンボール", "DRAGON BALL", "#4ade80"]];
+    rightBoxes.forEach((b, idx) => {
+      const y = 26 + idx * 114;
+      ctx.fillStyle = "rgba(10,12,20,0.85)"; ctx.fillRect(835, y, 168, 96);
+      ctx.strokeStyle = b[2]; ctx.lineWidth = 4; ctx.strokeRect(835, y, 168, 96);
+      ctx.fillStyle = b[2]; ctx.textAlign = "center";
+      ctx.font = "700 24px sans-serif"; ctx.fillText(b[0], 919, y + 42);
+      ctx.font = "700 16px Arial, sans-serif"; ctx.fillText(b[1], 919, y + 74);
+    });
+  });
+
+  // White Japanese Shoji Cherry Blossom Screen
+  const texShoji = makeCanvasTex(256, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#f5f0e6"; ctx.fillRect(0, 0, w, h);
+    // Red blossom branch
+    ctx.strokeStyle = "#4a2c20"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(15, h * 0.72); ctx.quadraticCurveTo(130, h * 0.45, 240, h * 0.25); ctx.stroke();
+    ctx.fillStyle = "#dc2626";
+    [[72, 300], [110, 260], [148, 225], [186, 175], [215, 145], [130, 195]].forEach(([x, y]) => {
+      ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
+    });
+    // Lattice wood grid
+    ctx.strokeStyle = "#18181b"; ctx.lineWidth = 6;
+    for (let x = 0; x <= w; x += w / 2) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y <= h; y += h / 6) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  });
+
+  // Giant Pokémon Wall Mural (Charmander, Pikachu, Bulbasaur, Squirtle!)
+  const texPokemonMural = makeCanvasTex(1024, 384, (ctx, w, h) => {
+    const panels = [
+      { bg: "#f97316", belly: "#fde68a", eye: "#1e293b", cheek: null, accent: "#ea580c", name: "CHARMANDER" },
+      { bg: "#facc15", belly: "#facc15", eye: "#111827", cheek: "#ef4444", accent: "#eab308", name: "PIKACHU" },
+      { bg: "#65a30d", belly: "#86efac", eye: "#991b1b", cheek: null, accent: "#166534", name: "BULBASAUR" },
+      { bg: "#60a5fa", belly: "#fde047", eye: "#7c2d12", cheek: null, accent: "#2563eb", name: "SQUIRTLE" },
+    ];
+    const pw = w / 4;
+    panels.forEach((p, idx) => {
+      const x0 = idx * pw;
+      ctx.fillStyle = p.bg; ctx.fillRect(x0, 0, pw, h);
+      // Belly/shell hint at bottom
+      ctx.fillStyle = p.belly;
+      ctx.beginPath(); ctx.ellipse(x0 + pw * 0.5, h * 0.96, pw * 0.36, h * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+      // Cute stylized eyes
+      ctx.fillStyle = p.eye;
+      ctx.beginPath(); ctx.ellipse(x0 + pw * 0.32, h * 0.44, 18, 24, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x0 + pw * 0.68, h * 0.44, 18, 24, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(x0 + pw * 0.30, h * 0.40, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x0 + pw * 0.66, h * 0.40, 7, 0, Math.PI * 2); ctx.fill();
+      // Pikachu red cheeks
+      if (p.cheek) {
+        ctx.fillStyle = p.cheek;
+        ctx.beginPath(); ctx.arc(x0 + pw * 0.18, h * 0.56, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x0 + pw * 0.82, h * 0.56, 20, 0, Math.PI * 2); ctx.fill();
+      }
+      // Smile
+      ctx.strokeStyle = "#111827"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(x0 + pw * 0.5, h * 0.56, 26, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      // Divider line
+      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 4;
+      ctx.strokeRect(x0 + 2, 2, pw - 4, h - 4);
+    });
+  });
+
+  // Backroom Neon Sign Helper
+  function makeNeonTex(text, colorHex, glowHex) {
+    return makeCanvasTex(512, 128, (ctx, w, h) => {
+      ctx.fillStyle = "#090d16"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = colorHex; ctx.lineWidth = 6; ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.shadowColor = glowHex; ctx.shadowBlur = 22;
+      ctx.fillStyle = colorHex; ctx.textAlign = "center";
+      ctx.font = "900 54px Arial, sans-serif";
+      ctx.fillText(text, w / 2, 84);
+    });
+  }
+
+  // Materials Library
+  const MAT = {
+    marbleWhite: new THREE.MeshStandardMaterial({ map: texWhiteMarble, roughness: 0.14, metalness: 0.08 }),
+    marbleDark: new THREE.MeshStandardMaterial({ map: texDarkMarble, roughness: 0.22, metalness: 0.1 }),
+    concrete: new THREE.MeshStandardMaterial({ color: 0x7b8189, roughness: 0.72 }),
+    brTile: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35 }),
+    lightOak: new THREE.MeshStandardMaterial({ map: texLightOak, roughness: 0.42 }),
+    warmWood: new THREE.MeshStandardMaterial({ color: 0x9b6b3e, roughness: 0.45 }),
+    wallTaupe: new THREE.MeshStandardMaterial({ color: 0xa1988e, roughness: 0.82 }),
+    wallSoffit: new THREE.MeshStandardMaterial({ color: 0x7a736c, roughness: 0.78 }),
+    wallBlack: new THREE.MeshStandardMaterial({ color: 0x181a1f, roughness: 0.75 }),
+    ceiling: new THREE.MeshStandardMaterial({ map: texCeiling, roughness: 0.9 }),
+    terracotta: new THREE.MeshStandardMaterial({ color: 0x8f4733, roughness: 0.86 }),
+    creamExt: new THREE.MeshStandardMaterial({ color: 0xc7bba3, roughness: 0.84 }),
+    oliveTrim: new THREE.MeshStandardMaterial({ color: 0x4b5539, roughness: 0.7 }),
+    matteBlack: new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.38, metalness: 0.28 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 }),
+    chrome: new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.18, metalness: 0.88 }),
+    gold: new THREE.MeshStandardMaterial({ color: 0xd4a44a, roughness: 0.26, metalness: 0.82 }),
+    leather: new THREE.MeshStandardMaterial({ color: 0x17181c, roughness: 0.36 }),
+    redBack: new THREE.MeshStandardMaterial({ color: 0x8c161b, roughness: 0.65 }),
+    shoji: new THREE.MeshStandardMaterial({ map: texShoji, roughness: 0.85 }),
+    mural: new THREE.MeshStandardMaterial({ map: texPokemonMural, roughness: 0.68 }),
+    storefront: new THREE.MeshStandardMaterial({ map: texStorefront, emissive: 0x221638, emissiveIntensity: 0.65, roughness: 0.25 }),
+    marquee: new THREE.MeshStandardMaterial({ map: texMarquee, emissiveMap: texMarquee, emissive: 0xffffff, emissiveIntensity: 1.15 }),
+    interiorNeon: new THREE.MeshStandardMaterial({ map: texInteriorNeon, emissiveMap: texInteriorNeon, emissive: 0xffffff, emissiveIntensity: 1.2 }),
+    islandBadge: new THREE.MeshStandardMaterial({ map: texIslandBadge, emissiveMap: texIslandBadge, emissive: 0xffffff, emissiveIntensity: 1.1 }),
+    ripNeon: new THREE.MeshStandardMaterial({ map: makeNeonTex("RIP N SHIP", "#38bdf8", "#0284c7"), emissive: 0x38bdf8, emissiveIntensity: 0.9 }),
+    podNeon: new THREE.MeshStandardMaterial({ map: makeNeonTex("777 PODCAST", "#c084fc", "#9333ea"), emissive: 0xc084fc, emissiveIntensity: 0.9 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0xdbf4ff, transparent: true, opacity: 0.26, roughness: 0.06, metalness: 0.08 }),
+    ledWarm: new THREE.MeshStandardMaterial({ color: 0xffefc2, emissive: 0xffc66e, emissiveIntensity: 1.7 }),
+    ledGold: new THREE.MeshStandardMaterial({ color: 0xffe49e, emissive: 0xf59e0b, emissiveIntensity: 2.0 }),
+    ledCool: new THREE.MeshStandardMaterial({ color: 0xdcf4ff, emissive: 0x7dd3fc, emissiveIntensity: 1.6 }),
+    greenAccent: new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.45 }),
+    asphalt: new THREE.MeshStandardMaterial({ color: 0x242830, roughness: 0.92 }),
+    garage: new THREE.MeshStandardMaterial({ color: 0xc5cbd3, roughness: 0.42, metalness: 0.35 }),
+    cardboard: new THREE.MeshStandardMaterial({ color: 0xa67c52, roughness: 0.88 }),
+    foam: new THREE.MeshStandardMaterial({ color: 0x222631, roughness: 0.95 }),
+    shanksRed: new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45 }),
+    skin: new THREE.MeshStandardMaterial({ color: 0xdba98a, roughness: 0.6 }),
+    straw: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.65 }),
+    cardA: new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.25 }),
+    cardB: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25 }),
+    cardC: new THREE.MeshStandardMaterial({ color: 0xdb2777, roughness: 0.25 }),
+    cardD: new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.25 }),
+    screen: new THREE.MeshStandardMaterial({ color: 0x60a5fa, emissive: 0x3b82f6, emissiveIntensity: 0.9 }),
+  };
+  const cardMats = [MAT.cardA, MAT.cardB, MAT.cardC, MAT.cardD];
+
+  // Groups
+  const ceilingGroup = new THREE.Group();
+  scene.add(ceilingGroup);
+  const labelAnchors = [];
+  const interiorLights = [];
+
+  // =========================================================================
+  // 4. LIGHTING SYSTEM (3 Switchable Moods)
+  // =========================================================================
+  const hemiLight = new THREE.HemisphereLight(0xfff4e0, 0x2b3648, 0.85);
+  scene.add(hemiLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffe6c4, 1.35);
+  dirLight.position.set(14, 19, 10);
+  dirLight.castShadow = true;
+  const smSize = isMobile ? 1024 : 2048;
+  dirLight.shadow.mapSize.set(smSize, smSize);
+  dirLight.shadow.camera.left = -16;
+  dirLight.shadow.camera.right = 16;
+  dirLight.shadow.camera.top = 18;
+  dirLight.shadow.camera.bottom = -18;
+  dirLight.shadow.camera.near = 2;
+  dirLight.shadow.camera.far = 65;
+  dirLight.shadow.bias = -0.0008;
+  dirLight.target.position.set(CFG.xLobbyEast * 0.5, 0, -CFG.yBack * 0.5);
+  scene.add(dirLight, dirLight.target);
+
+  function addRoomLight(bx, by, bz, color, intensity, dist) {
+    const pt = new THREE.PointLight(color, intensity, dist, 1.7);
+    pt.position.copy(bp(bx, by, bz));
+    scene.add(pt);
+    interiorLights.push({ light: pt, base: intensity });
+    return pt;
+  }
+
+  // Key interior room pools of light (kept lean for 60fps mobile)
+  addRoomLight(CFG.xDiv + 2.5, 3.2, 2.65, 0xfff0d4, 1.35, 11);      // Lobby main + Slab Island
+  addRoomLight(2.1, 3.0, 2.65, 0xfff5e4, 1.15, 10);                  // Lounge + Relocated Desk
+  addRoomLight(2.1, 12.2, 2.65, 0xeef6ff, 1.25, 14);                 // Tournament Hall
+  addRoomLight(CFG.xDiv + 2.2, 9.2, 2.65, 0xd8f3ff, 1.15, 10);       // Backroom Front (Vending/Rip-n-Ship)
+  addRoomLight(CFG.xDiv + 2.2, 15.0, 2.65, 0xf3e4ff, 1.15, 11);      // Backroom Back (Podcast/Office/Stock)
+
+  // =========================================================================
+  // 5. GEOMETRY HELPERS
+  // =========================================================================
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 16);
+  const unitSph = new THREE.SphereGeometry(1, 14, 10);
+
+  function addBox(cx, cy, cz, sx, sy, sz, mat, parent = scene, rotZ = 0, shadow = true) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(Math.max(sx, 0.005), Math.max(sz, 0.005), Math.max(sy, 0.005));
+    m.position.copy(bp(cx, cy, cz));
+    m.rotation.y = rotZ;
+    m.castShadow = shadow;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  function addMinMax(x0, y0, z0, x1, y1, z1, mat, parent = scene, shadow = true) {
+    return addBox((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5, Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0), mat, parent, 0, shadow);
+  }
+
+  function addCyl(cx, cy, cz, r, h, mat, parent = scene, rx = 0, rz = 0) {
+    const m = new THREE.Mesh(unitCyl, mat);
+    m.scale.set(r, h, r);
+    m.position.copy(bp(cx, cy, cz));
+    m.rotation.set(rx, 0, rz);
+    m.castShadow = true; m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  function addSph(cx, cy, cz, r, mat, parent = scene, sx = 1, sy = 1, sz = 1) {
+    const m = new THREE.Mesh(unitSph, mat);
+    m.scale.set(r * sx, r * sz, r * sy);
+    m.position.copy(bp(cx, cy, cz));
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  function addWallOpenings(p1, p2, zBase, h, thick, openings, mat, parent = scene) {
+    const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+    const len = Math.hypot(dx, dy);
+    if (len < 0.01) return;
+    const ux = dx / len, uy = dy / len, ang = Math.atan2(dy, dx);
+    const ops = [...openings].sort((a, b) => a[0] - b[0]);
+    let cur = 0;
+    function seg(s0, s1, zb, zt) {
+      if (s1 - s0 < 0.01 || zt - zb < 0.01) return;
+      const sm = (s0 + s1) * 0.5;
+      addBox(p1[0] + ux * sm, p1[1] + uy * sm, zBase + (zb + zt) * 0.5, s1 - s0, thick, zt - zb, mat, parent, ang);
+    }
+    for (const [s0, s1, ob, ot] of ops) {
+      if (s0 > cur) seg(cur, s0, 0, h);
+      if (ob > 0.01) seg(s0, s1, 0, ob);
+      if (ot < h - 0.01) seg(s0, s1, ot, h);
+      cur = Math.max(cur, s1);
+    }
+    if (cur < len - 0.01) seg(cur, len, 0, h);
+  }
+
+  // =========================================================================
+  // 6. ARCHITECTURE SHELL, EXTERIOR STOREFRONT & FLOORS
+  // =========================================================================
+  const { xDiv, xBackEast, xLobbyEast, yFrontEnd, yPartition, yBack, H, extT, intT } = CFG;
+
+  // Parking lot & sidewalk
+  addMinMax(-4.5, -7.5, -0.14, xLobbyEast + 4.5, yBack + 6.0, -0.02, MAT.asphalt, scene, false);
+  addMinMax(-2.5, -2.0, -0.02, xLobbyEast + 2.5, 0.0, 0.02, MAT.concrete, scene, false);
+
+  // Interior Floors
+  addMinMax(0, 0, -0.02, xDiv, yBack, 0, MAT.marbleWhite, scene, false);
+  addMinMax(xDiv, 0, -0.02, xLobbyEast, yFrontEnd, 0, MAT.marbleWhite, scene, false);
+  addMinMax(xDiv, yFrontEnd, -0.02, xBackEast, yBack, 0, MAT.concrete, scene, false);
+  addMinMax(CFG.brX0, CFG.brY0, -0.01, CFG.brX1, CFG.brY1, 0.005, MAT.brTile, scene, false);
+
+  // Perimeter Exterior Walls
+  addMinMax(-extT, 0, 0, 0, yBack, H, MAT.wallBlack);                                    // West wall (0..60 ft)
+  addMinMax(-extT, -extT, 0, xDiv, 0, H, MAT.terracotta);                                // South wall behind Lounge
+  addMinMax(xLobbyEast, 0, 0, xLobbyEast + extT, yFrontEnd + extT, H, MAT.wallTaupe);    // Lobby East wall (30 ft)
+  addMinMax(xBackEast, yFrontEnd, 0, xBackEast + extT, yBack, H, MAT.wallTaupe);         // Backroom East wall (28 ft)
+  addMinMax(-extT, yBack, 0, xDiv + intT * 0.5, yBack + extT, H, MAT.wallBlack);         // Tournament North wall
+
+  // Exterior Storefront (Terracotta strip-mall facade + Tokyo decals + 777 CARD FACTORY marquee)
+  addMinMax(xDiv, -extT, 2.48, xLobbyEast + extT, 0, H, MAT.terracotta);
+  addMinMax(xDiv - 0.35, -0.25, H, xLobbyEast + 0.35, 0.04, CFG.parapetH, MAT.terracotta, ceilingGroup);
+  addMinMax(xDiv - 2.3, -0.62, 3.0, xDiv - 0.25, 0, 3.8, MAT.creamExt, ceilingGroup);
+  addMinMax(xLobbyEast + 0.25, -0.62, 3.0, xLobbyEast + 2.3, 0, 3.8, MAT.creamExt, ceilingGroup);
+  // Marquee signbox
+  const signCX = (xDiv + xLobbyEast) * 0.5;
+  addBox(signCX, -0.34, 3.12, 2.85, 0.16, 0.64, MAT.matteBlack, scene, 0, false);
+  addBox(signCX, -0.43, 3.12, 2.75, 0.02, 0.56, MAT.marquee, scene, 0, false);
+  // Storefront Tokyo cyberpunk mural glass wall + mullions + double doors
+  addBox(signCX, -0.05, 1.24, xLobbyEast - xDiv - 0.16, 0.04, 2.42, MAT.storefront, scene, 0, false);
+  [xDiv + 0.06, 16.8 * FT, 19.5 * FT, 22.0 * FT, 24.5 * FT, 27.2 * FT, xLobbyEast - 0.06].forEach((mx) => {
+    addBox(mx, -0.04, 1.24, 0.06, 0.09, 2.46, MAT.chrome, scene, 0, false);
+  });
+  addCyl(xDiv + 0.24, -0.48, 0.52, 0.065, 1.04, MAT.straw);
+  addCyl(xLobbyEast - 0.24, -0.48, 0.52, 0.065, 1.04, MAT.straw);
+
+  // Roll-up 14 ft Garage Door at North Backroom wall (Y = 60 ft)
+  const gd0 = xDiv + 0.34, gd1 = xBackEast - 0.34;
+  addMinMax(xDiv, yBack, 0, gd0, yBack + extT, H, MAT.wallTaupe);
+  addMinMax(gd1, yBack, 0, xBackEast + extT, yBack + extT, H, MAT.wallTaupe);
+  addMinMax(gd0, yBack, 2.55, gd1, yBack + extT, H, MAT.wallTaupe);
+  for (let p = 0; p < 5; p++) {
+    addMinMax(gd0 + 0.02, yBack + 0.04, p * 0.51 + 0.01, gd1 - 0.02, yBack + 0.12, p * 0.51 + 0.49, MAT.garage);
+  }
+  for (let w = 0; w < 4; w++) {
+    const wx = gd0 + 0.46 + w * ((gd1 - gd0 - 0.92) / 3);
+    addBox(wx, yBack + 0.08, 2.28, 0.62, 0.10, 0.26, MAT.glass, scene, 0, false);
+  }
+
+  // Interior Dividing Walls
+  // 1) Center spine at X = 14 ft (with 5 ft Lounge doorway + Tournament-to-Backroom corridor door)
+  addWallOpenings([xDiv, 0], [xDiv, yBack], 0, H, intT, [
+    [CFG.loungeStubY, CFG.loungeStubY + CFG.loungeDoorW, 0, 2.38],
+    [27 * FT, 30.2 * FT, 0, 2.18],
+  ], MAT.wallBlack);
+  // Olive-green doorway trim + white noren curtain between Lobby & Lounge
+  const dy0 = CFG.loungeStubY, dy1 = dy0 + CFG.loungeDoorW;
+  addBox(xDiv, dy0 + 0.04, 1.20, intT + 0.06, 0.08, 2.40, MAT.oliveTrim);
+  addBox(xDiv, dy1 - 0.04, 1.20, intT + 0.06, 0.08, 2.40, MAT.oliveTrim);
+  addBox(xDiv, (dy0 + dy1) * 0.5, 2.40, intT + 0.06, dy1 - dy0, 0.10, MAT.oliveTrim);
+  for (let n = 0; n < 4; n++) {
+    addBox(xDiv, dy0 + 0.22 + n * 0.36, 2.16, 0.025, 0.32, 0.40, MAT.white, scene, 0, false);
+  }
+
+  // 2) Lobby North Wall (Y = 20 ft) with staff pass-through door to Backroom
+  addWallOpenings([xDiv, yFrontEnd], [xLobbyEast, yFrontEnd], 0, H, intT, [
+    [xBackEast - xDiv - 1.15, xBackEast - xDiv - 0.18, 0, 2.15],
+  ], MAT.wallTaupe);
+
+  // 3) Bathroom BR enclosure (X = 14..19 ft, Y = 20..26 ft)
+  addMinMax(CFG.brX1 - intT * 0.5, CFG.brY0, 0, CFG.brX1 + intT * 0.5, CFG.brY1, H, MAT.wallTaupe);
+  addWallOpenings([CFG.brX0, CFG.brY1], [CFG.brX1, CFG.brY1], 0, H, intT, [[0.35, 1.18, 0, 2.12]], MAT.wallTaupe);
+
+  // 4) Green/Glass PARTITION Wall at Y = 40 ft (X = 14..28 ft)
+  addWallOpenings([xDiv, yPartition], [xBackEast, yPartition], 0, H, intT, [
+    [0.35, 1.45, 0.95, 2.35],
+    [1.65, 2.65, 0, 2.20],
+    [2.85, 3.92, 0.95, 2.35],
+  ], MAT.wallTaupe);
+  addBox(xDiv + 0.90, yPartition, 1.65, 1.08, 0.04, 1.38, MAT.glass, scene, 0, false);
+  addBox(xDiv + 3.38, yPartition, 1.65, 1.06, 0.04, 1.38, MAT.glass, scene, 0, false);
+  addBox((xDiv + xBackEast) * 0.5, yPartition, 2.40, xBackEast - xDiv, intT + 0.04, 0.06, MAT.greenAccent, scene, 0, false);
+
+  // Ceilings (inside ceilingGroup so Cutaway hides them cleanly!)
+  addMinMax(0, 0, H, xDiv, yBack, H + 0.08, MAT.ceiling, ceilingGroup, false);
+  addMinMax(xDiv, 0, H, xLobbyEast, yFrontEnd, H + 0.08, MAT.ceiling, ceilingGroup, false);
+  addMinMax(xDiv, yFrontEnd, H, xBackEast, yBack, H + 0.08, MAT.ceiling, ceilingGroup, false);
+  addMinMax(xDiv + 0.25, yFrontEnd - 2.15, CFG.soffitH, xLobbyEast, yFrontEnd, H, MAT.wallSoffit, ceilingGroup, false);
+
+  // =========================================================================
+  // 7. LOBBY (NEW OAK FRONT DESK, SHANKS, SLAB WALL, NEW STEPPED 777 ISLAND)
+  // =========================================================================
+  // A) NEW FRONT DESK: Twin Light-Oak & Glass Display Counters (new photo #1)
+  function addOakGlassCounter(cx, cy, w, d, h) {
+    const kh = 0.22;
+    addBox(cx, cy, kh * 0.5, w, d, kh, MAT.lightOak);
+    addBox(cx - w * 0.5 + 0.025, cy, h * 0.5, 0.05, d, h, MAT.lightOak);
+    addBox(cx + w * 0.5 - 0.025, cy, h * 0.5, 0.05, d, h, MAT.lightOak);
+    addBox(cx, cy + d * 0.14, kh + (h - kh) * 0.48, w - 0.12, d * 0.52, (h - kh) * 0.88, MAT.matteBlack);
+    addBox(cx, cy - d * 0.5 + 0.015, kh + 0.018, w - 0.08, 0.03, 0.036, MAT.matteBlack);
+    addBox(cx, cy - d * 0.5 + 0.015, h - 0.018, w - 0.08, 0.03, 0.036, MAT.matteBlack);
+    addBox(cx, cy, h - 0.008, w - 0.06, d - 0.02, 0.014, MAT.glass, scene, 0, false);
+    addBox(cx, cy - d * 0.5 + 0.012, kh + (h - kh) * 0.5, w - 0.09, 0.012, h - kh - 0.05, MAT.glass, scene, 0, false);
+    addBox(cx, cy - d * 0.42, h - 0.035, w - 0.14, 0.022, 0.018, MAT.ledWarm, scene, 0, false);
+    for (let i = 0; i < 6; i++) {
+      addBox(cx - w * 0.38 + i * (w * 0.76 / 5), cy - d * 0.28, kh + 0.065, 0.09, 0.02, 0.12, cardMats[i % 4], scene, 0, false);
+    }
+  }
+  const deskY = yFrontEnd - 1.55;
+  addOakGlassCounter(xDiv + 1.22, deskY, 1.36, 0.62, 0.94);
+  addOakGlassCounter(xDiv + 2.62, deskY, 1.36, 0.62, 0.94);
+  // POS register on left desk
+  addBox(xDiv + 0.80, deskY + 0.08, 0.97, 0.32, 0.28, 0.06, MAT.matteBlack);
+  addBox(xDiv + 0.80, deskY + 0.10, 1.14, 0.26, 0.03, 0.20, MAT.screen, scene, 0, false);
+
+  // 5-tier Floating Oak Sealed Product Shelves behind Reception (new photo #1)
+  for (let t = 0; t < 5; t++) {
+    const sz = 1.10 + t * 0.27;
+    addBox(xDiv + 1.82, yFrontEnd - 0.18, sz, 2.45, 0.24, 0.032, MAT.lightOak);
+    for (let b = 0; b < 10; b++) {
+      addBox(xDiv + 0.72 + b * 0.24, yFrontEnd - 0.18, sz + 0.095, 0.14, 0.14, 0.16, cardMats[(b + t) % 4], scene, 0, false);
+    }
+  }
+
+  // Interior Golden "777 CARD FACTORY" Straw-Hat Neon Sign
+  addBox(xDiv + 3.45, yFrontEnd - 0.10, 2.02, 0.82, 0.04, 0.54, MAT.interiorNeon, scene, 0, false);
+
+  // B) SHANKS LIFE-SIZE STATUE near NE corner
+  (function buildShanks(cx, cy, rotZ) {
+    addCyl(cx, cy, 0.02, 0.44, 0.04, MAT.warmWood);
+    addCyl(cx - 0.12, cy, 0.44, 0.08, 0.78, MAT.matteBlack);
+    addCyl(cx + 0.12, cy, 0.44, 0.08, 0.78, MAT.matteBlack);
+    addBox(cx, cy, 1.08, 0.40, 0.24, 0.54, MAT.white, scene, rotZ);
+    addBox(cx, cy, 0.84, 0.42, 0.26, 0.10, MAT.shanksRed, scene, rotZ);
+    addBox(cx + Math.cos(rotZ) * 0.10, cy + Math.sin(rotZ) * 0.10, 0.94, 0.52, 0.26, 1.02, MAT.matteBlack, scene, rotZ);
+    addSph(cx, cy, 1.48, 0.135, MAT.skin);
+    addSph(cx + 0.02, cy, 1.54, 0.145, MAT.shanksRed, scene, 1.05, 1.05, 0.86);
+    const hx = cx - Math.cos(rotZ) * 0.50, hy = cy - Math.sin(rotZ) * 0.50;
+    addBox((cx + hx) * 0.5, (cy + hy) * 0.5, 1.24, 0.46, 0.09, 0.09, MAT.white, scene, rotZ);
+    addCyl(hx, hy, 1.26, 0.22, 0.025, MAT.straw);
+    addCyl(hx, hy, 1.32, 0.12, 0.11, MAT.straw);
+    addCyl(hx, hy, 1.285, 0.124, 0.032, MAT.shanksRed);
+  })(xLobbyEast - 0.92, yFrontEnd - 0.92, -Math.PI * 0.72);
+
+  // C) LONG BLACK LED-LIT SLAB WALL along East Wall (X = 30 ft)
+  const swX = xLobbyEast - 0.18;
+  addMinMax(swX - 0.18, 0.85, 0, xLobbyEast - 0.02, yFrontEnd - 0.95, 2.18, MAT.matteBlack);
+  for (let row = 0; row < 5; row++) {
+    const rz = 0.26 + row * 0.42;
+    addBox(swX - 0.17, 2.98, rz + 0.36, 0.025, 4.10, 0.018, MAT.ledWarm, scene, 0, false);
+    for (let s = 0; s < 14; s++) {
+      addBox(swX - 0.05, 1.05 + s * 0.295, rz + 0.11, 0.06, 0.11, 0.17, cardMats[(s + row) % 4], scene, 0, false);
+    }
+  }
+  for (let col = 0; col < 9; col++) {
+    addBox(swX - 0.09, 0.88 + col * 0.525, 1.09, 0.18, 0.022, 2.16, MAT.matteBlack, scene, 0, false);
+  }
+
+  // D) NEW 5-TIER STEPPED GOLD-LIT "777 | CARD FACTORY" SLAB ISLAND (new photo #2)
+  //    Right in front of the East Slab Wall!
+  (function buildSteppedIsland(cx, cy, lenY, depX, h) {
+    const ph = 0.17, tiers = 5;
+    addBox(cx, cy, ph * 0.5, depX, lenY, ph, MAT.matteBlack);
+    addBox(cx - depX * 0.5 - 0.008, cy, ph * 0.52, 0.012, 0.66, 0.13, MAT.islandBadge, scene, 0, false);
+    const inL = lenY - 0.10, inD = depX - 0.10;
+    const th = (h - ph - 0.12) / tiers, sd = inD / (tiers + 0.4);
+    for (let t = 0; t < tiers; t++) {
+      const zt = ph + (t + 1) * th;
+      const xf = (cx - inD * 0.5) + t * sd;
+      addMinMax(xf, cy - inL * 0.5, ph + t * th, cx + inD * 0.5, cy + inL * 0.5, zt, MAT.lightOak);
+      addBox(xf + 0.012, cy, zt + 0.008, 0.018, inL - 0.04, 0.015, MAT.ledGold, scene, 0, false);
+      for (let s = 0; s < 12; s++) {
+        const sy = (cy - inL * 0.46) + s * (inL * 0.92 / 11);
+        addBox(xf + sd * 0.48, sy, zt + 0.072, 0.016, 0.09, 0.135, cardMats[(s + t) % 4], scene, 0, false);
+      }
+    }
+    const gh = h - ph, gz = ph + gh * 0.5;
+    addBox(cx, cy, h, depX, lenY, 0.012, MAT.glass, scene, 0, false);
+    addBox(cx - depX * 0.5, cy, gz, 0.012, lenY, gh, MAT.glass, scene, 0, false);
+    addBox(cx + depX * 0.5, cy, gz, 0.012, lenY, gh, MAT.glass, scene, 0, false);
+    addBox(cx, cy - lenY * 0.5, gz, depX, 0.012, gh, MAT.glass, scene, 0, false);
+    addBox(cx, cy + lenY * 0.5, gz, depX, 0.012, gh, MAT.glass, scene, 0, false);
+    [-1, 1].forEach((sx) => [-1, 1].forEach((sy) => {
+      addBox(cx + sx * depX * 0.5, cy + sy * lenY * 0.5, h - 0.01, 0.04, 0.04, 0.04, MAT.chrome, scene, 0, false);
+    }));
+  })(xLobbyEast - 1.38, 3.15, 2.18, 0.92, 1.18);
+
+  // E) Front Illuminated Card Cases, Shoji Screens & West Figure Showcase
+  [xDiv + 0.55, xDiv + 1.25, xLobbyEast - 1.25, xLobbyEast - 0.55].forEach((cx) => {
+    addBox(cx, 0.34, 1.02, 0.64, 0.44, 2.04, MAT.matteBlack);
+    addBox(cx, 0.56, 1.14, 0.58, 0.02, 1.60, MAT.glass, scene, 0, false);
+    addBox(cx, 0.52, 1.92, 0.54, 0.03, 0.03, MAT.ledCool, scene, 0, false);
+    for (let r = 0; r < 5; r++) {
+      addBox(cx, 0.42, 0.45 + r * 0.30, 0.50, 0.04, 0.14, cardMats[r % 4], scene, 0, false);
+    }
+  });
+  [19.2 * FT, 24.8 * FT].forEach((sx) => {
+    addBox(sx, 0.58, 0.90, 0.56, 0.05, 1.80, MAT.shoji);
+  });
+  addBox(xDiv + 0.28, 3.85, 0.22, 0.44, 0.84, 0.44, MAT.matteBlack);
+  addBox(xDiv + 0.28, 3.85, 1.12, 0.42, 0.82, 1.36, MAT.glass, scene, 0, false);
+  addBox(xDiv + 0.28, 3.85, 1.78, 0.38, 0.78, 0.03, MAT.ledCool, scene, 0, false);
+
+  // =========================================================================
+  // 8. LOUNGE (RELOCATED DARK MARBLE DESK, POKÉMON MURAL, SOFA & RED CABINET)
+  // =========================================================================
+  // Giant Pokémon Wall Mural (Charmander -> Pikachu -> Bulbasaur -> Squirtle) on West Wall
+  addBox(0.03, 4.15, H * 0.49, 0.04, 7.60, H - 0.10, MAT.mural, scene, 0, false);
+
+  // Lounge South Wall: Drink Fridge, White 777 Snack Rack, Black 777 Retail Shelf
+  addBox(xDiv - 0.52, 0.42, 1.05, 0.70, 0.68, 2.10, MAT.matteBlack);
+  addBox(xDiv - 0.52, 0.77, 1.12, 0.58, 0.02, 1.56, MAT.glass, scene, 0, false);
+  addBox(xDiv - 0.52, 0.73, 1.84, 0.54, 0.03, 0.03, MAT.ledCool, scene, 0, false);
+  addBox(xDiv - 1.38, 0.34, 0.96, 0.86, 0.44, 1.92, MAT.white);
+  for (let t = 0; t < 4; t++) addBox(xDiv - 1.38, 0.45, 0.45 + t * 0.36, 0.74, 0.22, 0.16, cardMats[t % 4], scene, 0, false);
+  addBox(1.35, 0.34, 1.04, 1.75, 0.42, 2.08, MAT.matteBlack);
+  addBox(1.35, 0.56, 1.96, 0.52, 0.03, 0.14, MAT.ledCool, scene, 0, false);
+
+  // RELOCATED OLD DARK-MARBLE FRONT DESK IN LOUNGE (new photo #3!)
+  addBox(2.15, 1.65, 0.48, 2.25, 0.66, 0.96, MAT.marbleDark);
+  addBox(3.12, 1.25, 0.46, 0.48, 0.62, 0.92, MAT.marbleDark);
+  addBox(2.55, 1.68, 1.10, 0.28, 0.04, 0.22, MAT.white, scene, 0, false);
+  addBox(1.80, 1.66, 0.97, 0.64, 0.36, 0.01, MAT.cardC, scene, 0, false);
+
+  // Black Leather Loveseat backed up to marble desk + Gold/Glass Coffee Table + 3 Ottomans
+  addBox(2.15, 2.48, 0.28, 1.58, 0.78, 0.34, MAT.leather);
+  addBox(2.15, 2.15, 0.60, 1.58, 0.18, 0.56, MAT.leather);
+  addBox(1.42, 2.48, 0.48, 0.14, 0.78, 0.44, MAT.leather);
+  addBox(2.88, 2.48, 0.48, 0.14, 0.78, 0.44, MAT.leather);
+  addBox(2.15, 3.65, 0.44, 0.82, 0.82, 0.025, MAT.glass, scene, 0, false);
+  [-0.39, 0.39].forEach((sx) => [-0.39, 0.39].forEach((sy) => {
+    addBox(2.15 + sx, 3.65 + sy, 0.22, 0.03, 0.03, 0.44, MAT.gold, scene, 0, false);
+  }));
+  [[2.95, 3.65], [3.18, 4.08], [2.72, 4.18]].forEach(([ox, oy]) => {
+    addCyl(ox, oy, 0.22, 0.20, 0.38, MAT.leather);
+    addCyl(ox, oy, 0.04, 0.205, 0.07, MAT.gold);
+  });
+
+  // Wood-framed Red-Backed Collectible Display Case + 3 Anime Scrolls (new photo #3!)
+  addBox(xDiv - 0.24, 4.55, 0.98, 0.34, 2.05, 1.92, MAT.warmWood);
+  addBox(xDiv - 0.13, 4.55, 0.98, 0.04, 1.92, 1.78, MAT.redBack, scene, 0, false);
+  addBox(xDiv - 0.41, 4.55, 0.98, 0.02, 1.92, 1.78, MAT.glass, scene, 0, false);
+  [[3.90, MAT.cardD], [4.55, MAT.cardB], [5.20, MAT.cardC]].forEach(([sy, m]) => {
+    addBox(xDiv - 0.10, sy, 2.48, 0.025, 0.46, 0.78, m, scene, 0, false);
+  });
+
+  // =========================================================================
+  // 9. TOURNAMENT HALL (7 TABLES, 28 CHAIRS, POSTERS, WALL CABINETS, ARCADE)
+  // =========================================================================
+  for (let i = 0; i < 7; i++) {
+    const cx = 2.28, cy = 6.95 + i * 1.56;
+    const tw = 0.82, td = 1.48, th = 0.75;
+    addBox(cx, cy, th, tw, td, 0.04, MAT.warmWood);
+    [-tw * 0.44, tw * 0.44].forEach((sx) => [-td * 0.44, td * 0.44].forEach((sy) => {
+      addBox(cx + sx, cy + sy, th * 0.5, 0.04, 0.04, th, MAT.matteBlack, scene, 0, false);
+    }));
+    [-tw * 0.5 - 0.26, tw * 0.5 + 0.26].forEach((sx, si) => {
+      const bo = si === 0 ? -0.18 : 0.18;
+      [-0.36, 0.36].forEach((sy) => {
+        addBox(cx + sx, cy + sy, 0.45, 0.40, 0.42, 0.06, MAT.leather);
+        addBox(cx + sx + bo, cy + sy, 0.72, 0.06, 0.40, 0.34, MAT.leather);
+        addBox(cx + sx, cy + sy, 0.22, 0.32, 0.32, 0.42, MAT.matteBlack, scene, 0, false);
+      });
+    });
+  }
+  for (let i = 0; i < 6; i++) addBox(0.04, 8.70 + i * 1.55, 1.58, 0.03, 0.72, 1.05, cardMats[i % 4], scene, 0, false);
+  for (let i = 0; i < 3; i++) addBox(xDiv - 0.26, 10.6 + i * 2.4, 2.15, 0.36, 1.25, 0.72, MAT.matteBlack);
+  for (let i = 0; i < 5; i++) addBox(xDiv - 0.10, 11.2 + i * 1.45, 1.42, 0.03, 0.60, 0.85, cardMats[(i + 1) % 4], scene, 0, false);
+  // Yellow Retro Arcade + 4 Tall Back Banners
+  addBox(xDiv - 0.62, yBack - 0.30, 1.38, 0.68, 0.45, 0.82, MAT.straw);
+  addBox(xDiv - 0.62, yBack - 0.54, 1.44, 0.48, 0.03, 0.42, MAT.screen, scene, 0, false);
+  for (let i = 0; i < 4; i++) addBox(0.55 + i * 0.68, yBack - 0.05, 1.35, 0.56, 0.04, 1.65, cardMats[i % 4], scene, 0, false);
+  // Track rails in ceilingGroup
+  [1.15, 3.15].forEach((rx) => addBox(rx, 10.5, H - 0.06, 0.05, 14.5, 0.05, MAT.matteBlack, ceilingGroup, 0, false));
+
+  // =========================================================================
+  // 10. BACK ROOM (BR + VENDING/MICROWAVE/RIP-N-SHIP + PODCAST/OFFICE/STOCK)
+  // =========================================================================
+  // A) Bathroom BR
+  addBox(CFG.brX1 - 0.34, CFG.brY0 + 0.55, 0.42, 0.48, 0.85, 0.84, MAT.lightOak);
+  addBox(CFG.brX1 - 0.34, CFG.brY0 + 0.55, 0.86, 0.36, 0.50, 0.08, MAT.white);
+  addBox(CFG.brX1 - 0.10, CFG.brY0 + 0.55, 1.48, 0.03, 0.72, 0.86, MAT.chrome, scene, 0, false);
+  addBox(CFG.brX0 + 0.38, CFG.brY0 + 0.28, 0.62, 0.42, 0.22, 0.46, MAT.white);
+  addCyl(CFG.brX0 + 0.38, CFG.brY0 + 0.56, 0.22, 0.20, 0.42, MAT.white);
+
+  // B) FRONT OF PARTITION (Y = 20..40 ft): VENDING + MICROWAVE + RIP N SHIP
+  [[yFrontEnd + 1.25, MAT.shanksRed, MAT.ledCool], [yFrontEnd + 2.45, MAT.cardA, MAT.ledWarm]].forEach(([vy, vm, lm]) => {
+    addBox(xBackEast - 0.44, vy, 1.02, 0.80, 1.02, 2.04, MAT.matteBlack);
+    addBox(xBackEast - 0.85, vy, 1.18, 0.03, 0.78, 1.26, MAT.glass, scene, 0, false);
+    addBox(xBackEast - 0.85, vy, 1.92, 0.04, 0.86, 0.16, vm, scene, 0, false);
+    addBox(xBackEast - 0.80, vy, 1.75, 0.03, 0.74, 0.03, lm, scene, 0, false);
+  });
+  // Microwave & Refreshment Station
+  const mwY = yFrontEnd + 4.05;
+  addBox(xBackEast - 0.36, mwY, 0.45, 0.64, 1.55, 0.90, MAT.matteBlack);
+  addBox(xBackEast - 0.36, mwY, 0.92, 0.68, 1.58, 0.04, MAT.lightOak);
+  addBox(xBackEast - 0.34, mwY - 0.28, 1.12, 0.42, 0.56, 0.34, MAT.chrome);
+  addBox(xBackEast - 0.56, mwY - 0.28, 1.12, 0.02, 0.38, 0.26, MAT.matteBlack, scene, 0, false);
+  addBox(xBackEast - 0.32, mwY + 0.36, 1.08, 0.24, 0.24, 0.28, MAT.matteBlack);
+  addBox(xBackEast - 0.18, mwY, 1.72, 0.30, 1.45, 0.04, MAT.lightOak);
+
+  // Rip n Ship Live Streaming Studio
+  const rnsX = xDiv + 1.30, rnsY = yPartition - 1.55;
+  addBox(rnsX, rnsY, 0.76, 0.84, 1.85, 0.045, MAT.lightOak);
+  addBox(rnsX, rnsY - 0.82, 0.38, 0.76, 0.06, 0.76, MAT.matteBlack);
+  addBox(rnsX, rnsY + 0.82, 0.38, 0.76, 0.06, 0.76, MAT.matteBlack);
+  addBox(rnsX, rnsY, 0.79, 0.52, 0.96, 0.01, MAT.cardC, scene, 0, false);
+  addCyl(rnsX + 0.32, rnsY - 0.65, 1.42, 0.02, 1.32, MAT.matteBlack);
+  addCyl(rnsX + 0.32, rnsY + 0.65, 1.42, 0.02, 1.32, MAT.matteBlack);
+  addBox(rnsX + 0.06, rnsY, 2.05, 0.04, 1.36, 0.04, MAT.matteBlack);
+  addBox(rnsX, rnsY, 1.98, 0.12, 0.14, 0.10, MAT.matteBlack);
+  addCyl(rnsX + 0.34, rnsY, 1.62, 0.22, 0.04, MAT.ledCool, scene, 0, Math.PI * 0.5);
+  addBox(rnsX + 0.24, rnsY - 0.42, 1.08, 0.04, 0.54, 0.34, MAT.screen, scene, 0, false);
+  addBox(rnsX + 0.24, rnsY + 0.42, 1.08, 0.04, 0.54, 0.34, MAT.screen, scene, 0, false);
+  addBox(rnsX - 0.68, rnsY, 0.46, 0.50, 0.50, 0.08, MAT.leather);
+  addBox(rnsX - 0.90, rnsY, 0.92, 0.10, 0.46, 0.84, MAT.shanksRed);
+  addBox(xDiv + 0.24, rnsY, 1.05, 0.34, 1.90, 2.10, MAT.matteBlack);
+  addBox(xDiv + 0.16, rnsY, 2.40, 0.04, 1.25, 0.28, MAT.ripNeon, scene, 0, false);
+
+  // C) BACK OF PARTITION (Y = 40..60 ft): PODCAST + OFFICE + STOCKROOM + GARAGE DOOR
+  // Podcast Studio (SW corner behind Partition)
+  const podX = xDiv + 1.15, podY = yPartition + 1.45;
+  addBox(xDiv + 0.09, podY, 1.35, 0.02, 2.55, 2.55, MAT.foam, scene, 0, false);
+  for (let s = 0; s < 14; s++) addBox(xDiv + 0.11, yPartition + 0.25 + s * 0.18, 1.35, 0.04, 0.07, 2.55, MAT.lightOak, scene, 0, false);
+  addBox(xDiv + 0.16, podY, 2.28, 0.04, 1.15, 0.26, MAT.podNeon, scene, 0, false);
+  addBox(xDiv + 2.25, podY, 1.35, 0.04, 2.35, 2.55, MAT.glass, scene, 0, false);
+  addBox(xDiv + 2.25, podY, 2.64, 0.07, 2.40, 0.06, MAT.matteBlack);
+  addCyl(podX, podY, 0.75, 0.66, 0.05, MAT.warmWood);
+  addCyl(podX, podY, 0.37, 0.16, 0.72, MAT.matteBlack);
+  for (let i = 0; i < 3; i++) {
+    const a = (30 + i * 120) * Math.PI / 180;
+    const mx = podX + Math.cos(a) * 0.42, my = podY + Math.sin(a) * 0.42;
+    const cx = podX + Math.cos(a) * 0.96, cy = podY + Math.sin(a) * 0.96;
+    addCyl(mx, my, 0.96, 0.015, 0.42, MAT.matteBlack);
+    addBox(cx, cy, 0.46, 0.44, 0.44, 0.07, MAT.leather, scene, a);
+    addBox(cx + Math.cos(a) * 0.18, cy + Math.sin(a) * 0.18, 0.76, 0.07, 0.42, 0.48, MAT.leather, scene, a);
+  }
+
+  // Office Zone (East side behind Partition)
+  const offX = xBackEast - 0.95, offY = yPartition + 1.40;
+  addBox(offX, offY, 0.75, 0.76, 1.60, 0.045, MAT.warmWood);
+  addBox(offX + 0.35, offY - 0.85, 0.75, 0.80, 0.62, 0.045, MAT.warmWood);
+  addBox(offX + 0.12, offY + 0.52, 0.36, 0.50, 0.46, 0.70, MAT.matteBlack);
+  addBox(offX + 0.18, offY - 0.25, 1.06, 0.04, 0.52, 0.32, MAT.screen, scene, 0, false);
+  addBox(offX + 0.18, offY + 0.30, 1.06, 0.04, 0.52, 0.32, MAT.screen, scene, 0, false);
+  addBox(offX - 0.58, offY, 0.46, 0.48, 0.48, 0.07, MAT.leather);
+  addBox(offX - 0.80, offY, 0.84, 0.08, 0.46, 0.68, MAT.leather);
+
+  // Stockroom Heavy-Duty Warehouse Racks leading to 14 ft Garage Door
+  [xDiv + 0.42, xBackEast - 0.42].forEach((rx) => {
+    for (let r = 0; r < 2; r++) {
+      const ry = yPartition + 3.55 + r * 1.48;
+      for (let lvl = 0; lvl < 4; lvl++) {
+        const lz = 0.16 + lvl * 0.58;
+        addBox(rx, ry, lz, 0.62, 1.38, 0.03, MAT.matteBlack, scene, 0, false);
+        [-0.36, 0, 0.36].forEach((dy) => {
+          addBox(rx, ry + dy, lz + 0.21, 0.44, 0.30, 0.36, MAT.cardboard);
+        });
+      }
+    }
+  });
+
+  // =========================================================================
+  // 11. FLOATING ROOM LABELS
+  // =========================================================================
+  const labelLayer = document.getElementById("label-layer");
+  [
+    ["LOBBY • NEW OAK DESK", xDiv + 1.9, yFrontEnd - 1.4, 2.3],
+    ["NEW 777 SLAB ISLAND", xLobbyEast - 1.38, 3.15, 1.75],
+    ["EAST SLAB WALL", xLobbyEast - 0.35, 3.15, 2.55],
+    ["SHANKS", xLobbyEast - 0.92, yFrontEnd - 0.92, 2.1],
+    ["LOUNGE • OLD DESK", 2.15, 2.4, 2.2],
+    ["TOURNAMENT HALL (14×40 ft)", 2.15, 12.2, 2.4],
+    ["BR", (CFG.brX0 + CFG.brX1) * 0.5, (CFG.brY0 + CFG.brY1) * 0.5, 2.2],
+    ["VENDING & MICROWAVE", xBackEast - 0.6, yFrontEnd + 2.8, 2.4],
+    ["RIP N SHIP STUDIO", xDiv + 1.3, yPartition - 1.5, 2.4],
+    ["PARTITION", (xDiv + xBackEast) * 0.5, yPartition, 2.75],
+    ["PODCAST STUDIO", xDiv + 1.15, yPartition + 1.45, 2.4],
+    ["OFFICE", xBackEast - 0.95, yPartition + 1.40, 2.3],
+    ["STOCKROOM & GARAGE (14 ft)", (xDiv + xBackEast) * 0.5, yBack - 1.5, 2.5],
+  ].forEach(([text, x, y, z]) => {
+    const el = document.createElement("div");
+    el.className = "room-label";
+    el.textContent = text;
+    labelLayer.appendChild(el);
+    labelAnchors.push({ el, pos: bp(x, y, z) });
+  });
+
+  // =========================================================================
+  // 12. CAMERA PRESETS, SMOOTH ORBIT/MULTI-TOUCH CONTROLS & MOODS
+  // =========================================================================
+  const CAMERAS = {
+    "01_dollhouse":     { pos: bp(16.0, -5.5, 13.8), tgt: bp(4.6, 9.0, 0.8),  cutaway: true },
+    "02_topdown":       { pos: bp(4.6, 9.1, 24.5),   tgt: bp(4.6, 9.15, 0.0), cutaway: true },
+    "03_storefront":    { pos: bp(6.7, -7.2, 1.9),   tgt: bp(6.7, 0.0, 2.1),  cutaway: false },
+    "04_lobby_hero":    { pos: bp(5.1, 1.05, 1.58),  tgt: bp(7.5, 4.6, 1.15), cutaway: false },
+    "05_slab_island":   { pos: bp(5.7, 2.25, 1.38),  tgt: bp(7.9, 3.25, 0.92),cutaway: false },
+    "06_lounge":        { pos: bp(0.65, 5.15, 1.85), tgt: bp(2.4, 1.65, 0.92),cutaway: false },
+    "07_tournament":    { pos: bp(1.35, 5.35, 1.68), tgt: bp(2.25, 15.6, 1.1),cutaway: false },
+    "08_vending_rns":   { pos: bp(8.0, 6.75, 1.72),  tgt: bp(5.8, 10.6, 1.15),cutaway: false },
+    "09_podcast_stock": { pos: bp(7.8, 17.3, 1.88),  tgt: bp(5.9, 13.5, 1.05),cutaway: false },
+  };
+
+  let cutawayOn = true;
+  let labelsOn = !isMobile;
+  ceilingGroup.visible = !cutawayOn;
+  renderer.shadowMap.needsUpdate = true;
+
+  const camState = {
+    target: CAMERAS["01_dollhouse"].tgt.clone(),
+    goalTarget: CAMERAS["01_dollhouse"].tgt.clone(),
+    spherical: new THREE.Spherical(),
+    goalSpherical: new THREE.Spherical(),
+    animating: false,
+  };
+  function syncFromPos(pos, tgt) {
+    camState.target.copy(tgt);
+    camState.goalTarget.copy(tgt);
+    const off = pos.clone().sub(tgt);
+    camState.spherical.setFromVector3(off);
+    camState.goalSpherical.copy(camState.spherical);
+    camera.position.copy(pos);
+    camera.lookAt(tgt);
+  }
+  syncFromPos(CAMERAS["01_dollhouse"].pos, CAMERAS["01_dollhouse"].tgt);
+
+  function setCutaway(val) {
+    cutawayOn = val;
+    ceilingGroup.visible = !cutawayOn;
+    document.getElementById("btn-cutaway").textContent = "Ceiling Cutaway: " + (cutawayOn ? "ON" : "OFF");
+    document.getElementById("btn-cutaway").classList.toggle("active", cutawayOn);
+    document.getElementById("btn-cutaway-m").classList.toggle("active", cutawayOn);
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  function flyTo(key) {
+    const spec = CAMERAS[key];
+    if (!spec) return;
+    setCutaway(spec.cutaway);
+    camState.goalTarget.copy(spec.tgt);
+    camState.goalSpherical.setFromVector3(spec.pos.clone().sub(spec.tgt));
+    camState.animating = true;
+    document.querySelectorAll("#camera-dock .btn").forEach((b) => b.classList.toggle("active", b.dataset.cam === key));
+  }
+
+  function setMood(mood) {
+    if (mood === "bright") {
+      scene.background.setHex(0x1e293b);
+      scene.fog.color.setHex(0x1e293b);
+      hemiLight.intensity = 1.25;
+      dirLight.intensity = 1.85;
+      dirLight.color.setHex(0xffffff);
+      interiorLights.forEach((l) => l.light.intensity = l.base * 1.15);
+      renderer.toneMappingExposure = 1.18;
+    } else if (mood === "neon") {
+      scene.background.setHex(0x060913);
+      scene.fog.color.setHex(0x060913);
+      hemiLight.intensity = 0.42;
+      dirLight.intensity = 0.48;
+      dirLight.color.setHex(0x7c93c3);
+      interiorLights.forEach((l) => l.light.intensity = l.base * 1.55);
+      renderer.toneMappingExposure = 1.05;
+    } else {
+      scene.background.setHex(0x0f172a);
+      scene.fog.color.setHex(0x162035);
+      hemiLight.intensity = 0.85;
+      dirLight.intensity = 1.35;
+      dirLight.color.setHex(0xffe6c4);
+      interiorLights.forEach((l) => l.light.intensity = l.base);
+      renderer.toneMappingExposure = 1.08;
+    }
+    renderer.shadowMap.needsUpdate = true;
+    document.querySelectorAll("[data-mood]").forEach((b) => b.classList.toggle("active", b.dataset.mood === mood));
+  }
+
+  // UI Bindings
+  document.querySelectorAll("#camera-dock .btn").forEach((b) => b.addEventListener("click", () => flyTo(b.dataset.cam)));
+  document.querySelectorAll("[data-mood]").forEach((b) => b.addEventListener("click", () => setMood(b.dataset.mood)));
+  document.getElementById("btn-cutaway").addEventListener("click", () => setCutaway(!cutawayOn));
+  document.getElementById("btn-cutaway-m").addEventListener("click", () => setCutaway(!cutawayOn));
+  document.getElementById("btn-options-m").addEventListener("click", () => {
+    document.getElementById("options-panel").classList.toggle("open");
+  });
+
+  const btnLabels = document.getElementById("btn-labels");
+  function syncLabelsBtn() {
+    btnLabels.textContent = "Labels: " + (labelsOn ? "ON" : "OFF");
+    btnLabels.classList.toggle("active", labelsOn);
+    labelLayer.style.display = labelsOn ? "block" : "none";
+  }
+  syncLabelsBtn();
+  btnLabels.addEventListener("click", () => { labelsOn = !labelsOn; syncLabelsBtn(); });
+
+  document.getElementById("btn-shot").addEventListener("click", () => {
+    renderer.render(scene, camera);
+    const a = document.createElement("a");
+    a.download = "777-card-factory-3d.png";
+    a.href = renderer.domElement.toDataURL("image/png");
+    a.click();
+  });
+
+  document.getElementById("btn-zoom-in").addEventListener("click", () => {
+    camState.animating = false;
+    camState.goalSpherical.radius = Math.max(1.2, camState.goalSpherical.radius * 0.78);
+  });
+  document.getElementById("btn-zoom-out").addEventListener("click", () => {
+    camState.animating = false;
+    camState.goalSpherical.radius = Math.min(45, camState.goalSpherical.radius * 1.28);
+  });
+  document.getElementById("btn-reset").addEventListener("click", () => flyTo("01_dollhouse"));
+
+  // Multi-Touch & Pointer Orbit/Pinch/Pan
+  const dom = renderer.domElement;
+  const pointers = new Map();
+  let lastPinchDist = 0, lastMid = null, dragBtn = 0;
+
+  function panScreen(dx, dy) {
+    const scale = camState.goalSpherical.radius * 0.0014;
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    camState.goalTarget.addScaledVector(right, -dx * scale);
+    camState.goalTarget.addScaledVector(up, dy * scale);
+  }
+
+  dom.addEventListener("contextmenu", (e) => e.preventDefault());
+  dom.addEventListener("pointerdown", (e) => {
+    dom.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    dragBtn = e.button;
+    camState.animating = false;
+    if (pointers.size === 2) {
+      const pts = Array.from(pointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      lastMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+    }
+  });
+  dom.addEventListener("pointermove", (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    prev.x = e.clientX; prev.y = e.clientY;
+    if (pointers.size === 1) {
+      if (dragBtn === 2 || e.shiftKey) {
+        panScreen(dx, dy);
+      } else {
+        camState.goalSpherical.theta -= dx * 0.0062;
+        camState.goalSpherical.phi = Math.max(0.08, Math.min(Math.PI * 0.495, camState.goalSpherical.phi - dy * 0.0055));
+      }
+    } else if (pointers.size === 2) {
+      const pts = Array.from(pointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
+      if (lastPinchDist > 4) {
+        camState.goalSpherical.radius = Math.max(1.2, Math.min(45, camState.goalSpherical.radius * (lastPinchDist / dist)));
+      }
+      if (lastMid) panScreen(mid.x - lastMid.x, mid.y - lastMid.y);
+      lastPinchDist = dist; lastMid = mid;
+    }
+  });
+  function releasePtr(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) { lastPinchDist = 0; lastMid = null; }
+  }
+  dom.addEventListener("pointerup", releasePtr);
+  dom.addEventListener("pointercancel", releasePtr);
+  dom.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    camState.animating = false;
+    camState.goalSpherical.radius = Math.max(1.2, Math.min(45, camState.goalSpherical.radius * (1 + e.deltaY * 0.001)));
+  }, { passive: false });
+
+  // Keyboard WASD + H
+  const keys = new Set();
+  window.addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    if (k === "h") {
+      document.querySelectorAll(".hud").forEach((el) => el.classList.toggle("hidden"));
+      return;
+    }
+    keys.add(k);
+  });
+  window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // Render Loop with Smooth Damping
+  const projVec = new THREE.Vector3();
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const damp = 1 - Math.exp(-10 * dt);
+
+    if (keys.size > 0) {
+      const fwd = new THREE.Vector3();
+      camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+      const right = new THREE.Vector3().crossVectors(fwd, THREE.Object3D.DefaultUp).normalize();
+      const spd = Math.max(2.6, camState.spherical.radius * 0.45) * dt;
+      if (keys.has("w") || keys.has("arrowup"))    camState.goalTarget.addScaledVector(fwd, spd);
+      if (keys.has("s") || keys.has("arrowdown"))  camState.goalTarget.addScaledVector(fwd, -spd);
+      if (keys.has("d") || keys.has("arrowright")) camState.goalTarget.addScaledVector(right, spd);
+      if (keys.has("a") || keys.has("arrowleft"))  camState.goalTarget.addScaledVector(right, -spd);
+    }
+
+    camState.target.lerp(camState.goalTarget, damp);
+    camState.spherical.radius += (camState.goalSpherical.radius - camState.spherical.radius) * damp;
+    camState.spherical.phi += (camState.goalSpherical.phi - camState.spherical.phi) * damp;
+    let dTheta = camState.goalSpherical.theta - camState.spherical.theta;
+    while (dTheta > Math.PI) dTheta -= Math.PI * 2;
+    while (dTheta < -Math.PI) dTheta += Math.PI * 2;
+    camState.spherical.theta += dTheta * damp;
+
+    const offset = new THREE.Vector3().setFromSpherical(camState.spherical);
+    camera.position.copy(camState.target).add(offset);
+    camera.lookAt(camState.target);
+
+    if (labelsOn) {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const dist = camera.position.distanceTo(camState.target);
+      const hideClose = dist < 4.2;
+      for (const item of labelAnchors) {
+        projVec.copy(item.pos).project(camera);
+        if (hideClose || projVec.z > 1 || projVec.x < -1.1 || projVec.x > 1.1 || projVec.y < -1.1 || projVec.y > 1.1) {
+          item.el.style.opacity = "0";
+        } else {
+          item.el.style.opacity = "0.94";
+          item.el.style.left = ((projVec.x * 0.5 + 0.5) * vw) + "px";
+          item.el.style.top = ((-projVec.y * 0.5 + 0.5) * vh) + "px";
+        }
+      }
+    }
+
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
