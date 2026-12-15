@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>777 Card Factory — Interactive 3D Store &amp; Backroom Viewer (Three.js)</title>
+<title>777 Card Factory — Photorealistic 3D Store &amp; Furniture Designer</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -21,21 +21,21 @@
 
   #top-bar {
     position: fixed;
-    top: max(12px, env(safe-area-inset-top));
-    left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
+    top: max(10px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
     display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
-    pointer-events: none; z-index: 20; flex-wrap: wrap;
+    pointer-events: none; z-index: 22; flex-wrap: wrap;
   }
   .panel {
     pointer-events: auto;
-    background: rgba(11, 17, 32, 0.82);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(11, 17, 32, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 12px;
-    padding: 9px 12px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.42);
+    padding: 8px 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
   }
   .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .brand h1 { font-size: 14px; font-weight: 800; letter-spacing: 0.3px; color: #f8fafc; line-height: 1.2; }
@@ -46,9 +46,9 @@
   .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .btn {
     border: 1px solid rgba(255,255,255,0.14);
-    background: rgba(255,255,255,0.06);
+    background: rgba(255,255,255,0.07);
     color: #e2e8f0;
-    font-size: 12px; font-weight: 500;
+    font-size: 12px; font-weight: 600;
     padding: 6px 10px; border-radius: 8px;
     cursor: pointer; transition: all 0.15s ease;
     white-space: nowrap;
@@ -59,6 +59,10 @@
     background: #f59e0b; border-color: #fbbf24; color: #0f172a; font-weight: 700;
     box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
   }
+  .btn.green.active {
+    background: #10b981; border-color: #34d399; color: #052e16; font-weight: 700;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.5);
+  }
   .btn.cool.active {
     background: #0ea5e9; border-color: #38bdf8; color: #fff;
     box-shadow: 0 0 14px rgba(14, 165, 233, 0.45);
@@ -67,13 +71,58 @@
     background: #8b5cf6; border-color: #a78bfa; color: #fff;
     box-shadow: 0 0 14px rgba(139, 92, 246, 0.45);
   }
+  .btn.danger { border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+  .btn.danger:hover { background: rgba(239,68,68,0.25); color: #fff; }
   .sep { width: 1px; height: 20px; background: rgba(255,255,255,0.14); margin: 0 2px; }
 
+  /* Interactive Furniture Designer Sidebar */
+  #design-drawer {
+    display: none; position: fixed;
+    top: 74px; left: max(10px, env(safe-area-inset-left));
+    width: 268px; max-height: calc(100dvh - 154px);
+    overflow-y: auto; z-index: 25;
+    flex-direction: column; gap: 10px;
+  }
+  #design-drawer.open { display: flex; }
+  .drawer-title {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 800; letter-spacing: 0.4px; color: #34d399;
+    text-transform: uppercase;
+  }
+  .drawer-hint { font-size: 11px; color: #94a3b8; line-height: 1.4; }
+  .catalog-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .cat-item {
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    border-radius: 8px; padding: 7px 8px;
+    color: #e2e8f0; font-size: 11px; font-weight: 600; text-align: left;
+    cursor: pointer; transition: all 0.14s; line-height: 1.25;
+  }
+  .cat-item:hover { background: rgba(16,185,129,0.2); border-color: #34d399; color: #fff; }
+  .cat-item small { display: block; font-size: 9.5px; color: #94a3b8; font-weight: 500; margin-top: 2px; }
+  .drawer-footer { display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px; }
+
+  /* Selected Furniture Floating Action Bar */
+  #sel-bar {
+    display: none; position: fixed;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px);
+    left: 50%; transform: translateX(-50%);
+    max-width: calc(100vw - 20px);
+    z-index: 26; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+    border-color: rgba(52,211,153,0.55);
+  }
+  #sel-bar.open { display: flex; }
+  #sel-name { font-size: 12px; font-weight: 700; color: #6ee7b7; margin-right: 4px; }
+  #sel-coords { font-size: 11px; color: #cbd5e1; font-variant-numeric: tabular-nums; margin-right: 4px; }
+
   #help-pill {
-    position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
-    font-size: 11px; color: #cbd5e1; padding: 6px 12px; z-index: 18;
+    position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; color: #cbd5e1; padding: 5px 12px; z-index: 18;
     white-space: nowrap; pointer-events: none;
   }
+  #help-pill.hide-for-sel { opacity: 0; }
   #help-pill kbd {
     background: rgba(255,255,255,0.14); border-radius: 4px;
     padding: 1px 5px; font-family: inherit; font-size: 10px; color: #fff;
@@ -81,26 +130,26 @@
 
   #camera-dock {
     position: fixed;
-    bottom: max(12px, env(safe-area-inset-bottom));
+    bottom: max(10px, env(safe-area-inset-bottom));
     left: 50%; transform: translateX(-50%);
-    max-width: calc(100vw - 24px);
+    max-width: calc(100vw - 20px);
     display: flex; align-items: center; gap: 6px;
     overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
-    z-index: 20; padding: 8px 10px;
+    z-index: 20; padding: 7px 10px;
   }
   #camera-dock::-webkit-scrollbar { display: none; }
 
   #touch-pad {
     display: none;
     position: fixed;
-    right: max(12px, env(safe-area-inset-right));
+    right: max(10px, env(safe-area-inset-right));
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
     flex-direction: column; gap: 8px; z-index: 20;
   }
   .fab {
     width: 42px; height: 42px; border-radius: 12px;
     border: 1px solid rgba(255,255,255,0.18);
-    background: rgba(11, 17, 32, 0.84);
+    background: rgba(11, 17, 32, 0.85);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     color: #f8fafc; font-size: 18px; font-weight: 700;
     display: flex; align-items: center; justify-content: center;
@@ -118,6 +167,16 @@
     box-shadow: 0 4px 12px rgba(0,0,0,0.45);
     transition: opacity 0.2s ease;
   }
+
+  /* Toast feedback */
+  #toast {
+    position: fixed; top: 72px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    background: rgba(16, 185, 129, 0.94); color: #052e16;
+    font-size: 12px; font-weight: 700; padding: 7px 14px; border-radius: 999px;
+    z-index: 50; opacity: 0; pointer-events: none; transition: all 0.22s ease;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   /* Photorealistic Renders Gallery Modal */
   #gallery-modal {
@@ -137,7 +196,7 @@
     padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.12);
   }
   .gal-head h2 { font-size: 15px; font-weight: 700; color: #fef3c7; }
-  .gal-body { flex: 1; display: flex; align-items: center; justify-content: center; background: #020617; min-height: 220px; position: relative; }
+  .gal-body { flex: 1; display: flex; align-items: center; justify-content: center; background: #020617; min-height: 220px; }
   .gal-body img { max-width: 100%; max-height: 64dvh; object-fit: contain; display: block; }
   .gal-caption { font-size: 12px; color: #cbd5e1; padding: 10px 16px; border-top: 1px solid rgba(255,255,255,0.10); }
   .gal-thumbs {
@@ -163,52 +222,82 @@
   #error-banner h2 { font-size: 17px; margin-bottom: 8px; }
   #error-banner p { font-size: 13px; color: #cbd5e1; line-height: 1.5; }
 
-  @media (max-width: 820px) {
-    #top-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+  @media (max-width: 900px) {
+    #top-bar { flex-direction: column; align-items: stretch; gap: 7px; }
     .brand p { display: none; }
     .mobile-actions { display: flex; }
     #options-panel { display: none; }
     #options-panel.open { display: flex; }
     #help-pill { display: none; }
     #touch-pad { display: flex; }
-    .btn { padding: 8px 11px; font-size: 12px; }
+    #design-drawer { top: 64px; width: calc(100vw - 20px); max-height: 44dvh; }
+    .btn { padding: 7px 10px; font-size: 11.5px; }
   }
 </style>
 </head>
 <body>
 <div id="canvas-container"></div>
 <div id="label-layer"></div>
+<div id="toast"></div>
 
 <div id="top-bar" class="hud">
   <div class="panel brand">
     <div class="brand-row">
       <div>
-        <h1><span>777</span> CARD FACTORY — 3D Blueprint</h1>
-        <p>30×20 ft Lobby • 14×60 ft Lounge/Tournament • 14×40 ft Backroom • Fixed Existing BR</p>
+        <h1><span>777</span> CARD FACTORY — 3D Studio</h1>
+        <p>30×20 ft Lobby • 14×60 ft Lounge/Tournament • 14×40 ft Backroom • Live Mirror Floor &amp; Furniture Designer</p>
       </div>
       <div class="mobile-actions">
+        <button id="btn-design-m" class="btn green">Edit</button>
         <button id="btn-gallery-m" class="btn active">Renders</button>
-        <button id="btn-cutaway-m" class="btn active">Cutaway</button>
-        <button id="btn-options-m" class="btn">Options</button>
+        <button id="btn-options-m" class="btn">More</button>
       </div>
     </div>
   </div>
 
   <div id="options-panel" class="panel toolbar">
+    <button id="btn-design" class="btn green">Edit Furniture: OFF</button>
     <button id="btn-gallery" class="btn active">Photo Renders (4)</button>
     <div class="sep"></div>
-    <button class="btn active" data-mood="showroom">Evening Showroom</button>
-    <button class="btn cool" data-mood="bright">Bright Retail</button>
-    <button class="btn purple" data-mood="neon">Late-Night Neon</button>
+    <button class="btn active" data-mood="showroom">Showroom</button>
+    <button class="btn cool" data-mood="bright">Bright</button>
+    <button class="btn purple" data-mood="neon">Neon</button>
     <div class="sep"></div>
+    <button id="btn-mirror" class="btn active">Floor Mirror: ON</button>
     <button id="btn-cutaway" class="btn active">Ceiling Cutaway: ON</button>
     <button id="btn-labels" class="btn active">Labels: ON</button>
     <button id="btn-shot" class="btn">Save PNG</button>
   </div>
 </div>
 
+<!-- Interactive Furniture Designer Catalog Drawer -->
+<div id="design-drawer" class="panel hud">
+  <div class="drawer-title">
+    <span>Furniture Designer</span>
+    <button id="btn-snap" class="btn green active" style="padding:3px 8px;font-size:10.5px;">Snap 6 in: ON</button>
+  </div>
+  <p class="drawer-hint"><strong>Tap any furniture</strong> in the store to select &amp; <strong>drag across the floor</strong>. Tap a catalog item below to drop it into your current view:</p>
+  <div class="catalog-grid" id="catalog-grid"></div>
+  <div class="drawer-footer">
+    <button id="btn-save-layout" class="btn green active" style="flex:1;">Save Layout</button>
+    <button id="btn-reset-layout" class="btn danger">Reset All</button>
+  </div>
+</div>
+
+<!-- Selected Item Action Bar -->
+<div id="sel-bar" class="panel hud">
+  <span id="sel-name">Item</span>
+  <span id="sel-coords">0.0 ft, 0.0 ft</span>
+  <button id="btn-rot-l" class="btn">&#8634; -45&deg;</button>
+  <button id="btn-rot-r" class="btn">&#8635; +45&deg;</button>
+  <button id="btn-rot-15" class="btn">+15&deg;</button>
+  <button id="btn-dup" class="btn cool">Duplicate</button>
+  <button id="btn-del" class="btn danger">Delete</button>
+  <button id="btn-desel" class="btn">Done</button>
+</div>
+
 <div id="help-pill" class="panel hud">
-  <strong>Controls:</strong> Drag Orbit • Right/Shift-Drag Pan • Scroll Zoom • <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Walk • <kbd>H</kbd> Hide UI
+  <strong>Controls:</strong> Drag Orbit • Right/Shift-Drag Pan • Scroll Zoom • <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Walk • <kbd>E</kbd> Edit Furniture • <kbd>H</kbd> Hide UI
 </div>
 
 <div id="touch-pad" class="hud">
@@ -232,13 +321,13 @@
 <div id="gallery-modal">
   <div class="gal-card">
     <div class="gal-head">
-      <h2 id="gal-title">Photorealistic Concept Renders — 777 Card Factory</h2>
+      <h2>Photorealistic Concept Renders — 777 Card Factory</h2>
       <button id="btn-gal-close" class="btn">Close &times;</button>
     </div>
     <div class="gal-body">
       <img id="gal-main-img" src="renders/01_lobby_hero.jpg" alt="777 Card Factory Photorealistic Render" />
     </div>
-    <div id="gal-caption" class="gal-caption">Updated 30×20 ft Lobby with new twin light-oak Front Desk, 5-tier floating shelves, Shanks, East LED Slab Wall &amp; new 5-tier stepped gold-lit 777 Slab Island.</div>
+    <div id="gal-caption" class="gal-caption">Updated 30×20 ft Lobby — new twin light-oak &amp; glass Front Desk, 5-tier floating sealed-box shelves, golden 777 neon, Shanks, East LED Slab Wall &amp; new 5-tier stepped gold-lit 777 Slab Island.</div>
     <div class="gal-thumbs" id="gal-thumbs"></div>
   </div>
 </div>
@@ -269,35 +358,42 @@ function initApp() {
   }
 
   // =========================================================================
-  // 1. BLUEPRINT CONFIG (1 ft = 0.3048 m, matches config.py foot-for-foot)
+  // 1. BLUEPRINT CONFIG (1 ft = 0.3048 m, True-to-Size 30 ft Lobby + Fixed BR)
   //    Blueprint (X East, Y North/Back, Z Up) -> Three.js (x = X, y = Z, z = -Y)
   // =========================================================================
   const FT = 0.3048;
   const CFG = {
     xDiv: 14 * FT,          // 4.267 m (Lounge / Tournament width = 14 ft)
-    xBackEast: 28 * FT,     // 8.534 m (Backroom East wall = 14 ft wide + 14 ft Garage bay)
-    xLobbyEast: 44 * FT,    // 13.411 m (Lobby width = 30 ft -> X = 14..44 ft!)
+    xBackEast: 28 * FT,     // 8.534 m (Backroom East wall = 14 ft wide)
+    xLobbyEast: 44 * FT,    // 13.411 m (Lobby width = 30 ft -> X = 14..44 ft)
     yFrontEnd: 20 * FT,     // 6.096 m (Lobby & Lounge depth = 20 ft)
     yPartition: 40 * FT,    // 12.192 m (Green PARTITION line)
-    yBack: 60 * FT,         // 18.288 m (60 ft back wall + Garage door)
-    loungeStubY: 5 * FT,    // Blueprint "5" wall stub
-    loungeDoorW: 5 * FT,    // Noren curtain doorway width
-    // Fixed existing Bathroom (BR) in SE corner of Backroom flush with X=28 & Y=20
+    yBack: 60 * FT,         // 18.288 m (60 ft back wall + 14 ft Garage door)
+    loungeStubY: 5 * FT,
+    loungeDoorW: 5 * FT,
     brX0: 22 * FT, brX1: 28 * FT,
     brY0: 20 * FT, brY1: 26.5 * FT,
-    H: 3.15,                // Main ceiling height (~10.3 ft)
-    soffitH: 2.72,          // Lowered Lobby Reception soffit
-    parapetH: 5.15,         // Exterior terracotta parapet
+    H: 3.15,
+    soffitH: 2.72,
+    parapetH: 5.15,
     extT: 0.22,
     intT: 0.14,
   };
 
   function bp(x, y, z) { return new THREE.Vector3(x, z, -y); }
+  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 900;
+  const STORAGE_KEY = "card_factory_777_layout_v1";
 
-  const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 820;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 2000);
+  }
 
   // =========================================================================
-  // 2. RENDERER & SCENE SETUP (Mobile-Optimized 60 FPS)
+  // 2. RENDERER, SCENE & STUDIO PMREM ENVIRONMENT MAP
   // =========================================================================
   const container = document.getElementById("canvas-container");
   const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, preserveDrawingBuffer: true, powerPreference: "high-performance" });
@@ -305,52 +401,292 @@ function initApp() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = false; // Baked shadows -> huge mobile FPS win!
+  renderer.shadowMap.autoUpdate = false;
+  renderer.localClippingEnabled = true;
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.12;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0f172a);
-  scene.fog = new THREE.FogExp2(0x162035, 0.0065);
+  scene.background = new THREE.Color(0x0c1322);
+  scene.fog = new THREE.FogExp2(0x131c30, 0.0055);
+  const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.08, 220);
 
-  // =========================================================================
-  // 2B. PROCEDURAL SHOWROOM IBL ENVIRONMENT MAP (PMREM -> Glossy Marble & Glass!)
-  // =========================================================================
+  // Build rich procedural Showroom IBL cubemap (glossy reflections on marble, glass, chrome, gold!)
   (function buildShowroomEnv() {
     try {
       const pmrem = new THREE.PMREMGenerator(renderer);
       pmrem.compileEquirectangularShader();
       const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color(0x1b2333);
+      envScene.background = new THREE.Color(0x1e2738);
       const boxG = new THREE.BoxGeometry(1, 1, 1);
-      // Overhead softbox strips & warm showroom accent panels
-      const lightStrips = [
-        [0, 5.5, 0, 12, 0.2, 4, 0xfff5e4, 2.6],
-        [6, 2.2, 0, 0.2, 3.2, 10, 0xffd27d, 2.8],
-        [-6, 2.0, 0, 0.2, 2.8, 10, 0x93c5fd, 1.4],
-        [0, 2.2, 6, 10, 2.4, 0.2, 0xfef3c7, 1.6],
-        [0, -4.0, 0, 14, 0.2, 14, 0x334155, 0.6],
-      ];
-      lightStrips.forEach(([x, y, z, sx, sy, sz, col, mult]) => {
+      [
+        [0, 5.5, 0, 14, 0.2, 4.5, 0xfff7e8, 3.0],
+        [0, 5.5, -6, 12, 0.2, 2.5, 0xfef3c7, 2.4],
+        [7, 2.4, 0, 0.2, 3.2, 12, 0xffd27d, 3.2],
+        [-7, 2.2, 0, 0.2, 2.8, 12, 0x93c5fd, 1.5],
+        [0, 2.4, 7, 12, 2.4, 0.2, 0xffe8c2, 1.8],
+        [0, -4.5, 0, 16, 0.2, 16, 0x475569, 0.7],
+      ].forEach(([x, y, z, sx, sy, sz, col, mult]) => {
         const m = new THREE.Mesh(boxG, new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(mult) }));
         m.position.set(x, y, z); m.scale.set(sx, sy, sz);
         envScene.add(m);
       });
-      const envRT = pmrem.fromScene(envScene, 0.04);
+      const envRT = pmrem.fromScene(envScene, 0.035);
       scene.environment = envRT.texture;
       pmrem.dispose();
-    } catch (e) { /* graceful fallback */ }
+    } catch (e) {}
   })();
 
-  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.08, 220);
+  // =========================================================================
+  // 3. HIGH-RES PBR TEXTURES (ALBEDO + BUMP/NORMAL + ROUGHNESS + REAL PHOTOS)
+  // =========================================================================
+  function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1, isColor = true) {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    drawFn(c.getContext("2d"), w, h);
+    const tex = new THREE.CanvasTexture(c);
+    if (isColor) tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    if (repeatX !== 1 || repeatY !== 1) {
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+    }
+    return tex;
+  }
 
-  // Real Photo Texture Loader (loads crisp cropped store photos from ./textures/ with automatic fallback)
+  // Glossy White Veined Marble Porcelain Tile (Albedo + Matching Tile Grout Roughness/Bump Map!)
+  const texWhiteMarble = makeCanvasTex(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#f2f4f7"; ctx.fillRect(0, 0, w, h);
+    // Layered organic warm-grey & cool-grey Calacatta marble veins
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.strokeStyle = pass === 0 ? "rgba(148,163,184,0.22)" : "rgba(100,116,139,0.30)";
+      ctx.lineWidth = pass === 0 ? 5.5 : 1.8;
+      for (let i = 0; i < 16; i++) {
+        ctx.beginPath();
+        let x = ((i * 73) % w), y = ((i * 119) % h);
+        ctx.moveTo(x, y);
+        for (let s = 0; s < 7; s++) {
+          x += (((i + s * 3) % 5) - 1.7) * 32;
+          y += (((i * 2 + s) % 5) - 1.5) * 32;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
+    // Crisp 2x2 ft tile grout lines
+    ctx.strokeStyle = "rgba(100,116,139,0.34)"; ctx.lineWidth = 2.5;
+    ctx.strokeRect(0, 0, w / 2, h / 2); ctx.strokeRect(w / 2, 0, w / 2, h / 2);
+    ctx.strokeRect(0, h / 2, w / 2, h / 2); ctx.strokeRect(w / 2, h / 2, w / 2, h / 2);
+  }, 8, 12, true);
+
+  const texMarbleRough = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#181818"; ctx.fillRect(0, 0, w, h); // ultra glossy tile face
+    ctx.strokeStyle = "#d4d4d4"; ctx.lineWidth = 4;      // matte grout lines
+    ctx.strokeRect(0, 0, w / 2, h / 2); ctx.strokeRect(w / 2, 0, w / 2, h / 2);
+    ctx.strokeRect(0, h / 2, w / 2, h / 2); ctx.strokeRect(w / 2, h / 2, w / 2, h / 2);
+  }, 8, 12, false);
+
+  const texDarkMarble = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#171a20"; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(226,232,240,0.30)"; ctx.lineWidth = 1.6;
+    for (let i = 0; i < 14; i++) {
+      ctx.beginPath();
+      let x = (i * 47) % w, y = (i * 83) % h; ctx.moveTo(x, y);
+      for (let s = 0; s < 5; s++) { x += ((i + s) % 4 - 1.2) * 35; y += ((s * 3) % 4 - 1.2) * 35; ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+  }, 2, 2, true);
+
+  const texLightOak = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#d1a774"; ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 2) {
+      ctx.fillStyle = y % 6 === 0 ? "rgba(128,83,42,0.18)" : "rgba(255,244,225,0.11)";
+      ctx.fillRect(0, y, w, 1.6);
+    }
+  }, 2, 2, true);
+
+  const texOakBump = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#808080"; ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 3) {
+      ctx.fillStyle = y % 6 === 0 ? "#686868" : "#969696";
+      ctx.fillRect(0, y, w, 2);
+    }
+  }, 2, 2, false);
+
+  const texWarmWood = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#a57243"; ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 2) {
+      ctx.fillStyle = y % 4 === 0 ? "rgba(74,42,18,0.22)" : "rgba(255,220,175,0.10)";
+      ctx.fillRect(0, y, w, 1.5);
+    }
+  }, 2, 2, true);
+
+  const texConcrete = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#8a9099"; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 600; i++) {
+      const x = (i * 37) % w, y = (i * 91) % h;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)";
+      ctx.fillRect(x, y, 8, 8);
+    }
+    ctx.strokeStyle = "rgba(60,68,78,0.25)"; ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, w, h);
+  }, 5, 10, true);
+
+  const texCeiling = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#e8eaee"; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#a1a8b3"; ctx.lineWidth = 3;
+    ctx.strokeRect(1, 1, w - 2, h / 2 - 2); ctx.strokeRect(1, h / 2 + 1, w - 2, h / 2 - 2);
+  }, 10, 18, true);
+
+  const texLeatherBump = makeCanvasTex(128, 128, (ctx, w, h) => {
+    ctx.fillStyle = "#808080"; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 450; i++) {
+      ctx.fillStyle = i % 2 ? "#707070" : "#909090";
+      ctx.fillRect((i * 29) % w, (i * 53) % h, 2, 2);
+    }
+  }, 4, 4, false);
+
+  const texMarquee = makeCanvasTex(512, 128, (ctx, w, h) => {
+    ctx.fillStyle = "#111317"; ctx.fillRect(0, 0, w, h);
+    ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 16; ctx.fillStyle = "#fca5a5";
+    ctx.font = "900 72px Georgia, serif"; ctx.fillText("777", 28, 88);
+    ctx.shadowColor = "#facc15"; ctx.shadowBlur = 12; ctx.fillStyle = "#fde047";
+    ctx.font = "800 38px Arial, sans-serif"; ctx.fillText("CARD FACTORY", 185, 78);
+  });
+
+  const texInteriorNeon = makeCanvasTex(512, 320, (ctx, w, h) => {
+    ctx.fillStyle = "#26221e"; ctx.fillRect(0, 0, w, h);
+    ctx.shadowColor = "#fbbf24"; ctx.shadowBlur = 24; ctx.fillStyle = "#fef08a";
+    ctx.textAlign = "center"; ctx.font = "900 54px Arial, sans-serif";
+    ctx.fillText("777", w / 2, 115); ctx.fillText("CARD FACTORY", w / 2, 210);
+  });
+
+  const texIslandBadge = makeCanvasTex(512, 128, (ctx, w, h) => {
+    ctx.fillStyle = "#090b0f"; ctx.fillRect(0, 0, w, h);
+    ctx.shadowColor = "#f59e0b"; ctx.shadowBlur = 14; ctx.fillStyle = "#fbbf24";
+    ctx.font = "900 72px Georgia, serif"; ctx.fillText("777", 54, 88);
+    ctx.fillRect(212, 24, 5, 78);
+    ctx.font = "800 32px Arial, sans-serif";
+    ctx.fillText("CARD", 234, 58); ctx.fillText("FACTORY", 234, 96);
+  });
+
+  const texStorefrontFallback = makeCanvasTex(512, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#141129"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#fb923c"; ctx.font = "700 32px sans-serif"; ctx.fillText("TOKYO • CARD SHOP", 85, 138);
+  });
+
+  const texShojiFallback = makeCanvasTex(256, 512, (ctx, w, h) => {
+    ctx.fillStyle = "#f5f0e6"; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#18181b"; ctx.lineWidth = 6;
+    for (let x = 0; x <= w; x += w / 2) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y <= h; y += h / 6) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  });
+
+  const texMuralFallback = makeCanvasTex(512, 256, (ctx, w, h) => {
+    ["#f97316", "#facc15", "#65a30d", "#60a5fa"].forEach((c, i) => {
+      ctx.fillStyle = c; ctx.fillRect(i * w / 4, 0, w / 4, h);
+    });
+  });
+
+  function makeNeonTex(text, colorHex, glowHex) {
+    return makeCanvasTex(512, 128, (ctx, w, h) => {
+      ctx.fillStyle = "#090d16"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = colorHex; ctx.lineWidth = 6; ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.shadowColor = glowHex; ctx.shadowBlur = 22;
+      ctx.fillStyle = colorHex; ctx.textAlign = "center";
+      ctx.font = "900 54px Arial, sans-serif"; ctx.fillText(text, w / 2, 84);
+    });
+  }
+
+  const texContactShadow = makeCanvasTex(128, 128, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.06, w / 2, h / 2, w * 0.49);
+    g.addColorStop(0, "rgba(0,0,0,0.48)");
+    g.addColorStop(0.55, "rgba(0,0,0,0.22)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  });
+  const matContactShadow = new THREE.MeshBasicMaterial({ map: texContactShadow, transparent: true, depthWrite: false });
+
+  const texGlowHalo = makeCanvasTex(128, 128, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+    g.addColorStop(0, "rgba(255,255,255,0.78)");
+    g.addColorStop(0.38, "rgba(255,255,255,0.22)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  });
+
+  // Materials Library (Full PBR Clearcoat + Bump + Roughness + Real Photo Textures!)
+  const MAT = {
+    marbleWhite: new THREE.MeshPhysicalMaterial({
+      map: texWhiteMarble, roughnessMap: texMarbleRough, bumpMap: texMarbleRough, bumpScale: 0.004,
+      roughness: 0.14, metalness: 0.08, clearcoat: 0.9, clearcoatRoughness: 0.08, envMapIntensity: 1.35,
+    }),
+    marbleDark: new THREE.MeshPhysicalMaterial({
+      map: texDarkMarble, roughness: 0.14, metalness: 0.12, clearcoat: 0.85, clearcoatRoughness: 0.1, envMapIntensity: 1.4,
+    }),
+    concrete: new THREE.MeshStandardMaterial({ map: texConcrete, roughness: 0.48, metalness: 0.08, envMapIntensity: 0.9 }),
+    brTile: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, envMapIntensity: 0.95 }),
+    lightOak: new THREE.MeshStandardMaterial({ map: texLightOak, bumpMap: texOakBump, bumpScale: 0.008, roughness: 0.36, envMapIntensity: 0.75 }),
+    warmWood: new THREE.MeshStandardMaterial({ map: texWarmWood, bumpMap: texOakBump, bumpScale: 0.01, roughness: 0.38, envMapIntensity: 0.75 }),
+    wallTaupe: new THREE.MeshStandardMaterial({ color: 0xa69d93, roughness: 0.85 }),
+    wallSoffit: new THREE.MeshStandardMaterial({ color: 0x7b746c, roughness: 0.80 }),
+    wallBlack: new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.74 }),
+    ceiling: new THREE.MeshStandardMaterial({ map: texCeiling, roughness: 0.92 }),
+    terracotta: new THREE.MeshStandardMaterial({ color: 0x8f4733, roughness: 0.86 }),
+    creamExt: new THREE.MeshStandardMaterial({ color: 0xc7bba3, roughness: 0.84 }),
+    oliveTrim: new THREE.MeshStandardMaterial({ color: 0x4b5539, roughness: 0.7 }),
+    matteBlack: new THREE.MeshStandardMaterial({ color: 0x17191e, roughness: 0.30, metalness: 0.35, envMapIntensity: 1.15 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.50 }),
+    chrome: new THREE.MeshStandardMaterial({ color: 0xe6ecf2, roughness: 0.10, metalness: 0.96, envMapIntensity: 1.8 }),
+    gold: new THREE.MeshStandardMaterial({ color: 0xdca94b, roughness: 0.18, metalness: 0.92, envMapIntensity: 1.65 }),
+    leather: new THREE.MeshPhysicalMaterial({
+      color: 0x17181d, bumpMap: texLeatherBump, bumpScale: 0.005,
+      roughness: 0.32, metalness: 0.06, clearcoat: 0.25, clearcoatRoughness: 0.4, envMapIntensity: 1.1,
+    }),
+    redBack: new THREE.MeshStandardMaterial({ color: 0x8f151a, roughness: 0.58 }),
+    shoji: new THREE.MeshStandardMaterial({ map: texShojiFallback, roughness: 0.82 }),
+    mural: new THREE.MeshStandardMaterial({ map: texMuralFallback, roughness: 0.62 }),
+    storefront: new THREE.MeshStandardMaterial({ map: texStorefrontFallback, emissive: 0x221638, emissiveIntensity: 0.5, roughness: 0.20, envMapIntensity: 1.3 }),
+    marquee: new THREE.MeshStandardMaterial({ map: texMarquee, emissiveMap: texMarquee, emissive: 0xffffff, emissiveIntensity: 1.2 }),
+    interiorNeon: new THREE.MeshStandardMaterial({ map: texInteriorNeon, emissiveMap: texInteriorNeon, emissive: 0xffffff, emissiveIntensity: 1.3 }),
+    islandBadge: new THREE.MeshStandardMaterial({ map: texIslandBadge, emissiveMap: texIslandBadge, emissive: 0xffffff, emissiveIntensity: 1.2 }),
+    slabWallPhoto: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe4b0, emissiveIntensity: 0.58, roughness: 0.20, envMapIntensity: 1.25 }),
+    frontShelfPhoto: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }),
+    cardCasePhoto: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdbeafe, emissiveIntensity: 0.48, roughness: 0.20 }),
+    ripNeon: new THREE.MeshStandardMaterial({ map: makeNeonTex("RIP N SHIP", "#38bdf8", "#0284c7"), emissive: 0x38bdf8, emissiveIntensity: 1.0 }),
+    podNeon: new THREE.MeshStandardMaterial({ map: makeNeonTex("777 PODCAST", "#c084fc", "#9333ea"), emissive: 0xc084fc, emissiveIntensity: 1.0 }),
+    glass: new THREE.MeshPhysicalMaterial({
+      color: 0xdff6ff, transparent: true, opacity: 0.22,
+      roughness: 0.03, metalness: 0.12, clearcoat: 1.0, envMapIntensity: 2.0,
+    }),
+    ledWarm: new THREE.MeshStandardMaterial({ color: 0xfff3cf, emissive: 0xffc66e, emissiveIntensity: 2.0 }),
+    ledGold: new THREE.MeshStandardMaterial({ color: 0xffe8a6, emissive: 0xf59e0b, emissiveIntensity: 2.3 }),
+    ledCool: new THREE.MeshStandardMaterial({ color: 0xe0f5ff, emissive: 0x7dd3fc, emissiveIntensity: 1.85 }),
+    greenAccent: new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.5 }),
+    asphalt: new THREE.MeshStandardMaterial({ color: 0x232730, roughness: 0.92 }),
+    garage: new THREE.MeshStandardMaterial({ color: 0xcfd6df, roughness: 0.34, metalness: 0.42, envMapIntensity: 1.15 }),
+    cardboard: new THREE.MeshStandardMaterial({ color: 0xa87e52, roughness: 0.88 }),
+    foam: new THREE.MeshStandardMaterial({ color: 0x1f232e, roughness: 0.95 }),
+    plantLeaf: new THREE.MeshStandardMaterial({ color: 0x246b32, roughness: 0.42, side: THREE.DoubleSide }),
+    ceramicPot: new THREE.MeshStandardMaterial({ color: 0xebe8e1, roughness: 0.28, envMapIntensity: 0.9 }),
+    shanksRed: new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.42 }),
+    skin: new THREE.MeshStandardMaterial({ color: 0xdba98a, roughness: 0.58 }),
+    straw: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.62 }),
+    cardA: new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.22 }),
+    cardB: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.22 }),
+    cardC: new THREE.MeshStandardMaterial({ color: 0xdb2777, roughness: 0.22 }),
+    cardD: new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.22 }),
+    screen: new THREE.MeshStandardMaterial({ color: 0x60a5fa, emissive: 0x3b82f6, emissiveIntensity: 1.0 }),
+  };
+  const cardMats = [MAT.cardA, MAT.cardB, MAT.cardC, MAT.cardD];
+
   const texLoader = new THREE.TextureLoader();
   function applyPhotoTex(mat, url, opts = {}) {
     texLoader.load(url, (tex) => {
       tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       if (opts.repeatX || opts.repeatY) {
         tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
         tex.repeat.set(opts.repeatX || 1, opts.repeatY || 1);
@@ -358,350 +694,8 @@ function initApp() {
       mat.map = tex;
       if (opts.emissiveMap) mat.emissiveMap = tex;
       mat.needsUpdate = true;
-    }, undefined, () => { /* keep procedural fallback */ });
+    }, undefined, () => {});
   }
-
-  // Soft Radial Contact Shadow & Warm Marble Floor Reflection Helpers
-  const texContactShadow = makeCanvasTex(128, 128, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.08, w / 2, h / 2, w * 0.49);
-    g.addColorStop(0, "rgba(0,0,0,0.44)");
-    g.addColorStop(0.55, "rgba(0,0,0,0.22)");
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  });
-  const matContactShadow = new THREE.MeshBasicMaterial({ map: texContactShadow, transparent: true, depthWrite: false });
-
-  const texGoldFloorReflect = makeCanvasTex(256, 256, (ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, 0, w, 0);
-    g.addColorStop(0, "rgba(255,214,120,0)");
-    g.addColorStop(0.65, "rgba(255,210,115,0.26)");
-    g.addColorStop(1, "rgba(255,232,165,0.52)");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    // Crisp marble LED reflection bars (matches photo #5!)
-    ctx.fillStyle = "rgba(255,244,200,0.42)";
-    for (let r = 0; r < 5; r++) ctx.fillRect(w * (0.28 + r * 0.14), 10, 6, h - 20);
-  });
-  const matGoldReflect = new THREE.MeshBasicMaterial({
-    map: texGoldFloorReflect, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-  });
-
-  const texGlowHalo = makeCanvasTex(128, 128, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
-    g.addColorStop(0, "rgba(255,255,255,0.75)");
-    g.addColorStop(0.4, "rgba(255,255,255,0.22)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  });
-  function addGlowSprite(bx, by, bz, colorHex, sizeX, sizeY = sizeX) {
-    const sm = new THREE.SpriteMaterial({
-      map: texGlowHalo, color: colorHex, transparent: true, opacity: 0.65,
-      blending: THREE.AdditiveBlending, depthWrite: false,
-    });
-    const sp = new THREE.Sprite(sm);
-    sp.position.copy(bp(bx, by, bz));
-    sp.scale.set(sizeX, sizeY, 1);
-    scene.add(sp);
-    return sp;
-  }
-  const planeGeo = new THREE.PlaneGeometry(1, 1);
-  function addFloorDecal(cx, cy, sx, sy, mat, zOff = 0.006) {
-    const m = new THREE.Mesh(planeGeo, mat);
-    m.rotation.x = -Math.PI * 0.5;
-    m.position.copy(bp(cx, cy, zOff));
-    m.scale.set(sx, sy, 1);
-    scene.add(m);
-    return m;
-  }
-
-  // =========================================================================
-  // 3. PROCEDURAL CANVAS PBR & BRANDING TEXTURES
-  // =========================================================================
-  function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
-    const c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    drawFn(c.getContext("2d"), w, h);
-    const tex = new THREE.CanvasTexture(c);
-    tex.encoding = THREE.sRGBEncoding;
-    if (repeatX !== 1 || repeatY !== 1) {
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(repeatX, repeatY);
-    }
-    return tex;
-  }
-
-  // Glossy white veined marble porcelain tiles
-  const texWhiteMarble = makeCanvasTex(512, 512, (ctx, w, h) => {
-    ctx.fillStyle = "#f0f2f5";
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "rgba(148,163,184,0.38)";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 18; i++) {
-      ctx.beginPath();
-      let x = Math.random() * w, y = Math.random() * h;
-      ctx.moveTo(x, y);
-      for (let s = 0; s < 6; s++) {
-        x += (Math.random() - 0.35) * 95;
-        y += (Math.random() - 0.35) * 95;
-        ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-    // Crisp tile grout lines (2x2 tiles per repeat)
-    ctx.strokeStyle = "rgba(100,116,139,0.28)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(0, 0, w / 2, h / 2);
-    ctx.strokeRect(w / 2, 0, w / 2, h / 2);
-    ctx.strokeRect(0, h / 2, w / 2, h / 2);
-    ctx.strokeRect(w / 2, h / 2, w / 2, h / 2);
-  }, 6, 12);
-
-  // Dark charcoal veined marble (relocated old front desk)
-  const texDarkMarble = makeCanvasTex(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = "#1c1f24";
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "rgba(226,232,240,0.32)";
-    ctx.lineWidth = 1.6;
-    for (let i = 0; i < 14; i++) {
-      ctx.beginPath();
-      let x = Math.random() * w, y = Math.random() * h;
-      ctx.moveTo(x, y);
-      for (let s = 0; s < 5; s++) {
-        x += (Math.random() - 0.3) * 70;
-        y += (Math.random() - 0.3) * 70;
-        ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-  }, 2, 2);
-
-  // Light natural oak woodgrain
-  const texLightOak = makeCanvasTex(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = "#cfa574";
-    ctx.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 3) {
-      ctx.fillStyle = y % 6 === 0 ? "rgba(139,94,52,0.16)" : "rgba(255,240,218,0.12)";
-      ctx.fillRect(0, y, w, 2);
-    }
-  }, 2, 2);
-
-  // Acoustic 2x4 ceiling grid
-  const texCeiling = makeCanvasTex(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = "#e5e7eb";
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#9ca3af";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(1, 1, w - 2, h / 2 - 2);
-    ctx.strokeRect(1, h / 2 + 1, w - 2, h / 2 - 2);
-  }, 8, 16);
-
-  // Exterior "777 CARD FACTORY" Marquee Sign
-  const texMarquee = makeCanvasTex(512, 128, (ctx, w, h) => {
-    ctx.fillStyle = "#111317";
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#334155";
-    ctx.lineWidth = 6;
-    ctx.strokeRect(4, 4, w - 8, h - 8);
-    ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 18;
-    ctx.fillStyle = "#fca5a5";
-    ctx.font = "900 72px Georgia, serif";
-    ctx.fillText("777", 28, 88);
-    ctx.shadowColor = "#facc15"; ctx.shadowBlur = 12;
-    ctx.fillStyle = "#fde047";
-    ctx.font = "800 38px Arial, sans-serif";
-    ctx.fillText("CARD FACTORY", 185, 78);
-  });
-
-  // Interior Golden Straw-Hat "777 CARD FACTORY" Neon Wall Sign
-  const texInteriorNeon = makeCanvasTex(512, 320, (ctx, w, h) => {
-    ctx.fillStyle = "#26221e";
-    ctx.fillRect(0, 0, w, h);
-    ctx.shadowColor = "#fbbf24"; ctx.shadowBlur = 24;
-    // Straw hat top arc
-    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 10;
-    ctx.beginPath(); ctx.arc(w / 2, 118, 72, Math.PI, 0); ctx.stroke();
-    ctx.fillStyle = "#ef4444"; ctx.fillRect(w / 2 - 70, 96, 140, 18);
-    ctx.beginPath(); ctx.moveTo(w / 2 - 110, 120); ctx.lineTo(w / 2 + 110, 120); ctx.stroke();
-    ctx.fillStyle = "#fef08a";
-    ctx.font = "900 36px Arial, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("777", w / 2, 92);
-    ctx.font = "900 58px Arial, sans-serif";
-    ctx.fillText("CARD", w / 2, 188);
-    ctx.font = "800 40px Arial, sans-serif";
-    ctx.fillText("FACTORY", w / 2, 238);
-  });
-
-  // Gold "777 | CARD FACTORY" Plinth Sign for the New Stepped Slab Island
-  const texIslandBadge = makeCanvasTex(512, 128, (ctx, w, h) => {
-    ctx.fillStyle = "#0a0c10";
-    ctx.fillRect(0, 0, w, h);
-    ctx.shadowColor = "#f59e0b"; ctx.shadowBlur = 14;
-    ctx.fillStyle = "#fbbf24";
-    ctx.font = "900 72px Georgia, serif";
-    ctx.fillText("777", 54, 88);
-    ctx.fillRect(212, 24, 5, 78);
-    ctx.font = "800 32px Arial, sans-serif";
-    ctx.fillText("CARD", 234, 58);
-    ctx.fillText("FACTORY", 234, 96);
-  });
-
-  // Tokyo Cyberpunk Storefront Window Mural Texture
-  const texStorefront = makeCanvasTex(1024, 512, (ctx, w, h) => {
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, "#0b0f26");
-    grad.addColorStop(0.65, "#1b1138");
-    grad.addColorStop(1, "#2a1230");
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
-    // Rainy neon reflections
-    for (let i = 0; i < 42; i++) {
-      ctx.fillStyle = i % 3 === 0 ? "rgba(236,72,153,0.45)" : (i % 3 === 1 ? "rgba(56,189,248,0.45)" : "rgba(250,204,21,0.42)");
-      ctx.fillRect(190 + (i * 17) % 640, 70 + (i * 31) % 390, 12, 48 + (i % 4) * 24);
-    }
-    // Left badges (TOKYO, COLLECTIBLES, TRADING CARDS)
-    const leftBoxes = [["東京", "TOKYO", "#fb923c"], ["コレクタブルズ", "COLLECTIBLES", "#2dd4bf"], ["トレカ", "TRADING CARDS", "#f472b6"]];
-    leftBoxes.forEach((b, idx) => {
-      const y = 38 + idx * 145;
-      ctx.fillStyle = "rgba(10,12,20,0.85)"; ctx.fillRect(22, y, 165, 115);
-      ctx.strokeStyle = b[2]; ctx.lineWidth = 4; ctx.strokeRect(22, y, 165, 115);
-      ctx.fillStyle = b[2]; ctx.textAlign = "center";
-      ctx.font = "700 30px sans-serif"; ctx.fillText(b[0], 104, y + 52);
-      ctx.font = "700 17px Arial, sans-serif"; ctx.fillText(b[1], 104, y + 90);
-    });
-    // Center neon "CARD SHOP"
-    ctx.fillStyle = "rgba(10,12,20,0.75)"; ctx.fillRect(465, 48, 92, 260);
-    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 4; ctx.strokeRect(465, 48, 92, 260);
-    ctx.fillStyle = "#fde047"; ctx.font = "800 22px Arial, sans-serif";
-    ctx.fillText("CARD", 511, 165); ctx.fillText("SHOP", 511, 198);
-    // Right badges (NARUTO, POKEMON, ONE PIECE, DRAGON BALL)
-    const rightBoxes = [["ナルト", "NARUTO", "#fb923c"], ["ポケモン", "POKÉMON", "#38bdf8"], ["ワンピース", "ONE PIECE", "#f472b6"], ["ドラゴンボール", "DRAGON BALL", "#4ade80"]];
-    rightBoxes.forEach((b, idx) => {
-      const y = 26 + idx * 114;
-      ctx.fillStyle = "rgba(10,12,20,0.85)"; ctx.fillRect(835, y, 168, 96);
-      ctx.strokeStyle = b[2]; ctx.lineWidth = 4; ctx.strokeRect(835, y, 168, 96);
-      ctx.fillStyle = b[2]; ctx.textAlign = "center";
-      ctx.font = "700 24px sans-serif"; ctx.fillText(b[0], 919, y + 42);
-      ctx.font = "700 16px Arial, sans-serif"; ctx.fillText(b[1], 919, y + 74);
-    });
-  });
-
-  // White Japanese Shoji Cherry Blossom Screen
-  const texShoji = makeCanvasTex(256, 512, (ctx, w, h) => {
-    ctx.fillStyle = "#f5f0e6"; ctx.fillRect(0, 0, w, h);
-    // Red blossom branch
-    ctx.strokeStyle = "#4a2c20"; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.moveTo(15, h * 0.72); ctx.quadraticCurveTo(130, h * 0.45, 240, h * 0.25); ctx.stroke();
-    ctx.fillStyle = "#dc2626";
-    [[72, 300], [110, 260], [148, 225], [186, 175], [215, 145], [130, 195]].forEach(([x, y]) => {
-      ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
-    });
-    // Lattice wood grid
-    ctx.strokeStyle = "#18181b"; ctx.lineWidth = 6;
-    for (let x = 0; x <= w; x += w / 2) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-    for (let y = 0; y <= h; y += h / 6) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
-  });
-
-  // Giant Pokémon Wall Mural (Charmander, Pikachu, Bulbasaur, Squirtle!)
-  const texPokemonMural = makeCanvasTex(1024, 384, (ctx, w, h) => {
-    const panels = [
-      { bg: "#f97316", belly: "#fde68a", eye: "#1e293b", cheek: null, accent: "#ea580c", name: "CHARMANDER" },
-      { bg: "#facc15", belly: "#facc15", eye: "#111827", cheek: "#ef4444", accent: "#eab308", name: "PIKACHU" },
-      { bg: "#65a30d", belly: "#86efac", eye: "#991b1b", cheek: null, accent: "#166534", name: "BULBASAUR" },
-      { bg: "#60a5fa", belly: "#fde047", eye: "#7c2d12", cheek: null, accent: "#2563eb", name: "SQUIRTLE" },
-    ];
-    const pw = w / 4;
-    panels.forEach((p, idx) => {
-      const x0 = idx * pw;
-      ctx.fillStyle = p.bg; ctx.fillRect(x0, 0, pw, h);
-      // Belly/shell hint at bottom
-      ctx.fillStyle = p.belly;
-      ctx.beginPath(); ctx.ellipse(x0 + pw * 0.5, h * 0.96, pw * 0.36, h * 0.25, 0, 0, Math.PI * 2); ctx.fill();
-      // Cute stylized eyes
-      ctx.fillStyle = p.eye;
-      ctx.beginPath(); ctx.ellipse(x0 + pw * 0.32, h * 0.44, 18, 24, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(x0 + pw * 0.68, h * 0.44, 18, 24, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath(); ctx.arc(x0 + pw * 0.30, h * 0.40, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x0 + pw * 0.66, h * 0.40, 7, 0, Math.PI * 2); ctx.fill();
-      // Pikachu red cheeks
-      if (p.cheek) {
-        ctx.fillStyle = p.cheek;
-        ctx.beginPath(); ctx.arc(x0 + pw * 0.18, h * 0.56, 20, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(x0 + pw * 0.82, h * 0.56, 20, 0, Math.PI * 2); ctx.fill();
-      }
-      // Smile
-      ctx.strokeStyle = "#111827"; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.arc(x0 + pw * 0.5, h * 0.56, 26, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-      // Divider line
-      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 4;
-      ctx.strokeRect(x0 + 2, 2, pw - 4, h - 4);
-    });
-  });
-
-  // Backroom Neon Sign Helper
-  function makeNeonTex(text, colorHex, glowHex) {
-    return makeCanvasTex(512, 128, (ctx, w, h) => {
-      ctx.fillStyle = "#090d16"; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = colorHex; ctx.lineWidth = 6; ctx.strokeRect(6, 6, w - 12, h - 12);
-      ctx.shadowColor = glowHex; ctx.shadowBlur = 22;
-      ctx.fillStyle = colorHex; ctx.textAlign = "center";
-      ctx.font = "900 54px Arial, sans-serif";
-      ctx.fillText(text, w / 2, 84);
-    });
-  }
-
-  // Materials Library (Enhanced with real photo textures + IBL envMapIntensity!)
-  const MAT = {
-    marbleWhite: new THREE.MeshStandardMaterial({ map: texWhiteMarble, roughness: 0.11, metalness: 0.12, envMapIntensity: 1.35 }),
-    marbleDark: new THREE.MeshStandardMaterial({ map: texDarkMarble, roughness: 0.16, metalness: 0.14, envMapIntensity: 1.3 }),
-    concrete: new THREE.MeshStandardMaterial({ color: 0x858b94, roughness: 0.52, metalness: 0.08, envMapIntensity: 0.85 }),
-    brTile: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.30, envMapIntensity: 0.9 }),
-    lightOak: new THREE.MeshStandardMaterial({ map: texLightOak, roughness: 0.38, envMapIntensity: 0.7 }),
-    warmWood: new THREE.MeshStandardMaterial({ color: 0x9b6b3e, roughness: 0.40, envMapIntensity: 0.7 }),
-    wallTaupe: new THREE.MeshStandardMaterial({ color: 0xa69d93, roughness: 0.82 }),
-    wallSoffit: new THREE.MeshStandardMaterial({ color: 0x7d766e, roughness: 0.78 }),
-    wallBlack: new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.72 }),
-    ceiling: new THREE.MeshStandardMaterial({ map: texCeiling, roughness: 0.9 }),
-    terracotta: new THREE.MeshStandardMaterial({ color: 0x8f4733, roughness: 0.86 }),
-    creamExt: new THREE.MeshStandardMaterial({ color: 0xc7bba3, roughness: 0.84 }),
-    oliveTrim: new THREE.MeshStandardMaterial({ color: 0x4b5539, roughness: 0.7 }),
-    matteBlack: new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.32, metalness: 0.32, envMapIntensity: 1.1 }),
-    white: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.55 }),
-    chrome: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.12, metalness: 0.94, envMapIntensity: 1.6 }),
-    gold: new THREE.MeshStandardMaterial({ color: 0xd9a84e, roughness: 0.20, metalness: 0.90, envMapIntensity: 1.5 }),
-    leather: new THREE.MeshStandardMaterial({ color: 0x16171b, roughness: 0.30, metalness: 0.08, envMapIntensity: 1.0 }),
-    redBack: new THREE.MeshStandardMaterial({ color: 0x8c161b, roughness: 0.60 }),
-    shoji: new THREE.MeshStandardMaterial({ map: texShoji, roughness: 0.82 }),
-    mural: new THREE.MeshStandardMaterial({ map: texPokemonMural, roughness: 0.62 }),
-    storefront: new THREE.MeshStandardMaterial({ map: texStorefront, emissive: 0x221638, emissiveIntensity: 0.55, roughness: 0.22, envMapIntensity: 1.2 }),
-    marquee: new THREE.MeshStandardMaterial({ map: texMarquee, emissiveMap: texMarquee, emissive: 0xffffff, emissiveIntensity: 1.15 }),
-    interiorNeon: new THREE.MeshStandardMaterial({ map: texInteriorNeon, emissiveMap: texInteriorNeon, emissive: 0xffffff, emissiveIntensity: 1.25 }),
-    islandBadge: new THREE.MeshStandardMaterial({ map: texIslandBadge, emissiveMap: texIslandBadge, emissive: 0xffffff, emissiveIntensity: 1.15 }),
-    slabWallPhoto: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe4b0, emissiveIntensity: 0.55, roughness: 0.22, envMapIntensity: 1.2 }),
-    frontShelfPhoto: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }),
-    cardCasePhoto: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdbeafe, emissiveIntensity: 0.45, roughness: 0.22 }),
-    ripNeon: new THREE.MeshStandardMaterial({ map: makeNeonTex("RIP N SHIP", "#38bdf8", "#0284c7"), emissive: 0x38bdf8, emissiveIntensity: 0.95 }),
-    podNeon: new THREE.MeshStandardMaterial({ map: makeNeonTex("777 PODCAST", "#c084fc", "#9333ea"), emissive: 0xc084fc, emissiveIntensity: 0.95 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0xdbf4ff, transparent: true, opacity: 0.24, roughness: 0.04, metalness: 0.12, envMapIntensity: 1.8 }),
-    ledWarm: new THREE.MeshStandardMaterial({ color: 0xffefc2, emissive: 0xffc66e, emissiveIntensity: 1.8 }),
-    ledGold: new THREE.MeshStandardMaterial({ color: 0xffe49e, emissive: 0xf59e0b, emissiveIntensity: 2.2 }),
-    ledCool: new THREE.MeshStandardMaterial({ color: 0xdcf4ff, emissive: 0x7dd3fc, emissiveIntensity: 1.7 }),
-    greenAccent: new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.5 }),
-    asphalt: new THREE.MeshStandardMaterial({ color: 0x242830, roughness: 0.92 }),
-    garage: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.36, metalness: 0.4, envMapIntensity: 1.1 }),
-    cardboard: new THREE.MeshStandardMaterial({ color: 0xa67c52, roughness: 0.88 }),
-    foam: new THREE.MeshStandardMaterial({ color: 0x222631, roughness: 0.95 }),
-    shanksRed: new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45 }),
-    skin: new THREE.MeshStandardMaterial({ color: 0xdba98a, roughness: 0.6 }),
-    straw: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.65 }),
-    cardA: new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.25 }),
-    cardB: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25 }),
-    cardC: new THREE.MeshStandardMaterial({ color: 0xdb2777, roughness: 0.25 }),
-    cardD: new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.25 }),
-    screen: new THREE.MeshStandardMaterial({ color: 0x60a5fa, emissive: 0x3b82f6, emissiveIntensity: 0.95 }),
-  };
-
-  // Overlay crisp cropped real store photos on key surfaces (graceful fallback if opened offline)
   applyPhotoTex(MAT.storefront, "textures/storefront.jpg", { emissiveMap: true });
   applyPhotoTex(MAT.marquee, "textures/marquee.jpg", { emissiveMap: true });
   applyPhotoTex(MAT.interiorNeon, "textures/neon_777.jpg", { emissiveMap: true });
@@ -710,65 +704,138 @@ function initApp() {
   applyPhotoTex(MAT.slabWallPhoto, "textures/slab_wall.jpg", { emissiveMap: true, repeatX: 2, repeatY: 1 });
   applyPhotoTex(MAT.frontShelfPhoto, "textures/front_shelves.jpg");
   applyPhotoTex(MAT.cardCasePhoto, "textures/card_cases.jpg", { emissiveMap: true });
-  const cardMats = [MAT.cardA, MAT.cardB, MAT.cardC, MAT.cardD];
 
-  // Groups
+  // =========================================================================
+  // 4. TRUE REAL-TIME PLANAR MARBLE FLOOR MIRROR (Reflects EVERYTHING Live!)
+  // =========================================================================
+  let floorMirrorOn = true;
+  const mirrorRes = isMobile ? 512 : 1024;
+  const mirrorRT = new THREE.WebGLRenderTarget(mirrorRes, mirrorRes, {
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat,
+  });
+  const mirrorCam = new THREE.PerspectiveCamera();
+  const floorClipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.015);
+
+  const mirrorUniforms = {
+    tMirror: { value: mirrorRT.texture },
+    uRes: { value: new THREE.Vector2(window.innerWidth * renderer.getPixelRatio(), window.innerHeight * renderer.getPixelRatio()) },
+    uOpacity: { value: 0.34 },
+  };
+  const mirrorMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: mirrorUniforms,
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `
+      uniform sampler2D tMirror;
+      uniform vec2 uRes;
+      uniform float uOpacity;
+      varying vec3 vWorldPos;
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes;
+        vec3 refl = texture2D(tMirror, vec2(uv.x, 1.0 - uv.y)).rgb;
+        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+        float fresnel = pow(1.0 - clamp(viewDir.y, 0.0, 1.0), 2.1);
+        float alpha = clamp(uOpacity * (0.45 + 0.85 * fresnel), 0.12, 0.56);
+        gl_FragColor = vec4(refl, alpha);
+      }`,
+  });
+
+  const mirrorGroup = new THREE.Group();
+  scene.add(mirrorGroup);
+  function addMirrorFloorPatch(x0, y0, x1, y1) {
+    const g = new THREE.PlaneGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    const m = new THREE.Mesh(g, mirrorMat);
+    m.rotation.x = -Math.PI * 0.5;
+    m.position.copy(bp((x0 + x1) * 0.5, (y0 + y1) * 0.5, 0.004));
+    mirrorGroup.add(m);
+  }
+  addMirrorFloorPatch(0, 0, CFG.xDiv, CFG.yBack);               // Lounge + Tournament marble mirror
+  addMirrorFloorPatch(CFG.xDiv, 0, CFG.xLobbyEast, CFG.yFrontEnd); // 30 ft Lobby marble mirror
+
+  // =========================================================================
+  // 5. LIGHTING & GROUPS
+  // =========================================================================
   const ceilingGroup = new THREE.Group();
   scene.add(ceilingGroup);
+  const furnitureGroup = new THREE.Group();
+  scene.add(furnitureGroup);
   const labelAnchors = [];
   const interiorLights = [];
 
-  // =========================================================================
-  // 4. LIGHTING SYSTEM (3 Switchable Moods)
-  // =========================================================================
-  const hemiLight = new THREE.HemisphereLight(0xfff4e0, 0x2b3648, 0.85);
+  const hemiLight = new THREE.HemisphereLight(0xfff5e6, 0x2c384b, 0.88);
   scene.add(hemiLight);
 
-  const dirLight = new THREE.DirectionalLight(0xffe6c4, 1.35);
-  dirLight.position.set(14, 19, 10);
+  const dirLight = new THREE.DirectionalLight(0xffe8c8, 1.45);
+  dirLight.position.set(16, 21, 11);
   dirLight.castShadow = true;
   const smSize = isMobile ? 1024 : 2048;
   dirLight.shadow.mapSize.set(smSize, smSize);
-  dirLight.shadow.camera.left = -20;
-  dirLight.shadow.camera.right = 20;
-  dirLight.shadow.camera.top = 20;
-  dirLight.shadow.camera.bottom = -20;
-  dirLight.shadow.camera.near = 2;
-  dirLight.shadow.camera.far = 75;
-  dirLight.shadow.bias = -0.0008;
+  dirLight.shadow.camera.left = -20; dirLight.shadow.camera.right = 20;
+  dirLight.shadow.camera.top = 20; dirLight.shadow.camera.bottom = -20;
+  dirLight.shadow.camera.near = 2; dirLight.shadow.camera.far = 75;
+  dirLight.shadow.bias = -0.0007;
   dirLight.target.position.set(CFG.xLobbyEast * 0.5, 0, -CFG.yBack * 0.5);
   scene.add(dirLight, dirLight.target);
 
   function addRoomLight(bx, by, bz, color, intensity, dist) {
-    const pt = new THREE.PointLight(color, intensity, dist, 1.7);
+    const pt = new THREE.PointLight(color, intensity, dist, 1.6);
     pt.position.copy(bp(bx, by, bz));
     scene.add(pt);
     interiorLights.push({ light: pt, base: intensity });
     return pt;
   }
-
-  // Key interior room pools of light (kept lean for 60fps mobile)
-  addRoomLight(CFG.xDiv + 2.5, 3.1, 2.65, 0xfff0d4, 1.25, 11);       // Lobby West
-  addRoomLight(CFG.xLobbyEast - 2.6, 3.1, 2.65, 0xfff0d4, 1.40, 12); // Lobby East (Desk, Shanks & Slab Island)
-  addRoomLight(2.1, 3.0, 2.65, 0xfff5e4, 1.15, 10);                  // Lounge + Relocated Desk
-  addRoomLight(2.1, 12.2, 2.65, 0xeef6ff, 1.25, 14);                 // Tournament Hall
-  addRoomLight(CFG.xDiv + 2.2, 9.5, 2.65, 0xd8f3ff, 1.15, 10);       // Backroom Front (Vending/Rip-n-Ship)
-  addRoomLight(CFG.xDiv + 2.2, 15.0, 2.65, 0xf3e4ff, 1.15, 11);      // Backroom Back (Podcast/Office/Stock)
+  addRoomLight(CFG.xDiv + 2.5, 3.1, 2.75, 0xfff1d6, 1.35, 12);
+  addRoomLight(CFG.xLobbyEast - 2.6, 3.1, 2.75, 0xffebd0, 1.55, 13);
+  addRoomLight(2.1, 3.0, 2.75, 0xfff5e6, 1.25, 10);
+  addRoomLight(2.1, 12.2, 2.75, 0xf2f7ff, 1.30, 14);
+  addRoomLight(CFG.xDiv + 2.2, 9.5, 2.75, 0xd8f3ff, 1.20, 10);
+  addRoomLight(CFG.xDiv + 2.2, 15.0, 2.75, 0xf3e4ff, 1.20, 11);
 
   // =========================================================================
-  // 5. GEOMETRY HELPERS
+  // 6. GEOMETRY HELPERS (Including Rounded Cushion Geometry & Contact Shadows)
   // =========================================================================
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
-  const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 16);
-  const unitSph = new THREE.SphereGeometry(1, 14, 10);
+  const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 18);
+  const unitSph = new THREE.SphereGeometry(1, 16, 12);
+  const planeGeo = new THREE.PlaneGeometry(1, 1);
+
+  // Smooth Beveled Rounded Box Geometry (makes cushions, tabletops, plinths look real!)
+  function makeRoundedBoxGeo(w, h, d, r = 0.04) {
+    const rr = Math.min(r, w * 0.35, d * 0.35);
+    const shape = new THREE.Shape();
+    const x = -w * 0.5, y = -d * 0.5;
+    shape.moveTo(x + rr, y);
+    shape.lineTo(x + w - rr, y);
+    shape.quadraticCurveTo(x + w, y, x + w, y + rr);
+    shape.lineTo(x + w, y + d - rr);
+    shape.quadraticCurveTo(x + w, y + d, x + w - rr, y + d);
+    shape.lineTo(x + rr, y + d);
+    shape.quadraticCurveTo(x, y + d, x, y + d - rr);
+    shape.lineTo(x, y + rr);
+    shape.quadraticCurveTo(x, y, x + rr, y);
+    const bevelT = Math.min(rr * 0.65, h * 0.28);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: Math.max(0.005, h - bevelT * 2),
+      bevelEnabled: true, bevelThickness: bevelT, bevelSize: bevelT * 0.85, bevelSegments: 2,
+    });
+    geo.rotateX(-Math.PI * 0.5);
+    geo.center();
+    return geo;
+  }
 
   function addBox(cx, cy, cz, sx, sy, sz, mat, parent = scene, rotZ = 0, shadow = true) {
     const m = new THREE.Mesh(unitBox, mat);
     m.scale.set(Math.max(sx, 0.005), Math.max(sz, 0.005), Math.max(sy, 0.005));
     m.position.copy(bp(cx, cy, cz));
     m.rotation.y = rotZ;
-    m.castShadow = shadow;
-    m.receiveShadow = true;
+    m.castShadow = shadow; m.receiveShadow = true;
     parent.add(m);
     return m;
   }
@@ -796,6 +863,60 @@ function initApp() {
     return m;
   }
 
+  // Local-coordinate helpers for movable furniture groups (origin at floor center of piece!)
+  function lBox(parent, lx, ly, lz, sx, sy, sz, mat, rotZ = 0, shadow = true) {
+    const m = new THREE.Mesh(unitBox, mat);
+    m.scale.set(Math.max(sx, 0.005), Math.max(sz, 0.005), Math.max(sy, 0.005));
+    m.position.set(lx, lz, -ly);
+    m.rotation.y = rotZ;
+    m.castShadow = shadow; m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+  function lRoundBox(parent, lx, ly, lz, sx, sy, sz, r, mat, shadow = true) {
+    const m = new THREE.Mesh(makeRoundedBoxGeo(sx, sz, sy, r), mat);
+    m.position.set(lx, lz, -ly);
+    m.castShadow = shadow; m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+  function lCyl(parent, lx, ly, lz, r, h, mat, rx = 0, rz = 0) {
+    const m = new THREE.Mesh(unitCyl, mat);
+    m.scale.set(r, h, r);
+    m.position.set(lx, lz, -ly);
+    m.rotation.set(rx, 0, rz);
+    m.castShadow = true; m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+  function lSph(parent, lx, ly, lz, r, mat, sx = 1, sy = 1, sz = 1) {
+    const m = new THREE.Mesh(unitSph, mat);
+    m.scale.set(r * sx, r * sz, r * sy);
+    m.position.set(lx, lz, -ly);
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  }
+  function lShadow(parent, sx, sy) {
+    const m = new THREE.Mesh(planeGeo, matContactShadow);
+    m.rotation.x = -Math.PI * 0.5;
+    m.position.set(0, 0.008, 0);
+    m.scale.set(sx, sy, 1);
+    parent.add(m);
+    return m;
+  }
+  function addGlowSprite(bx, by, bz, colorHex, sizeX, sizeY = sizeX, parent = scene) {
+    const sm = new THREE.SpriteMaterial({
+      map: texGlowHalo, color: colorHex, transparent: true, opacity: 0.62,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const sp = new THREE.Sprite(sm);
+    sp.position.copy(bp(bx, by, bz));
+    sp.scale.set(sizeX, sizeY, 1);
+    parent.add(sp);
+    return sp;
+  }
+
   function addWallOpenings(p1, p2, zBase, h, thick, openings, mat, parent = scene) {
     const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
     const len = Math.hypot(dx, dy);
@@ -818,37 +939,39 @@ function initApp() {
   }
 
   // =========================================================================
-  // 6. ARCHITECTURE SHELL, EXTERIOR STOREFRONT & FLOORS
+  // 7. FIXED ARCHITECTURE SHELL (Walls, Floors, Storefront, Fixed BR, Ceiling)
   // =========================================================================
   const { xDiv, xBackEast, xLobbyEast, yFrontEnd, yPartition, yBack, H, extT, intT } = CFG;
 
-  // Parking lot & sidewalk
   addMinMax(-4.5, -7.5, -0.14, xLobbyEast + 4.5, yBack + 6.0, -0.02, MAT.asphalt, scene, false);
   addMinMax(-2.5, -2.0, -0.02, xLobbyEast + 2.5, 0.0, 0.02, MAT.concrete, scene, false);
 
-  // Interior Floors
+  // Floors
   addMinMax(0, 0, -0.02, xDiv, yBack, 0, MAT.marbleWhite, scene, false);
   addMinMax(xDiv, 0, -0.02, xLobbyEast, yFrontEnd, 0, MAT.marbleWhite, scene, false);
   addMinMax(xDiv, yFrontEnd, -0.02, xBackEast, yBack, 0, MAT.concrete, scene, false);
   addMinMax(CFG.brX0, CFG.brY0, -0.01, CFG.brX1, CFG.brY1, 0.005, MAT.brTile, scene, false);
 
-  // Perimeter Exterior Walls
-  addMinMax(-extT, 0, 0, 0, yBack, H, MAT.wallBlack);                                    // West wall (0..60 ft)
-  addMinMax(-extT, -extT, 0, xDiv, 0, H, MAT.terracotta);                                // South wall behind Lounge
-  addMinMax(xLobbyEast, 0, 0, xLobbyEast + extT, yFrontEnd + extT, H, MAT.wallTaupe);    // Lobby East wall (30 ft)
-  addMinMax(xBackEast, yFrontEnd, 0, xBackEast + extT, yBack, H, MAT.wallTaupe);         // Backroom East wall (28 ft)
-  addMinMax(-extT, yBack, 0, xDiv + intT * 0.5, yBack + extT, H, MAT.wallBlack);         // Tournament North wall
+  // Perimeter Walls + Black Baseboard Trim Molding for architectural realism!
+  addMinMax(-extT, 0, 0, 0, yBack, H, MAT.wallBlack);
+  addMinMax(-extT, -extT, 0, xDiv, 0, H, MAT.terracotta);
+  addMinMax(xLobbyEast, 0, 0, xLobbyEast + extT, yFrontEnd + extT, H, MAT.wallTaupe);
+  addMinMax(xBackEast, yFrontEnd, 0, xBackEast + extT, yBack, H, MAT.wallTaupe);
+  addMinMax(-extT, yBack, 0, xDiv + intT * 0.5, yBack + extT, H, MAT.wallBlack);
 
-  // Exterior Storefront (Terracotta strip-mall facade + Tokyo decals + 777 CARD FACTORY marquee)
+  // Baseboards along Lobby & Backroom walls
+  addMinMax(xDiv, yFrontEnd - 0.08, 0, xLobbyEast, yFrontEnd, 0.11, MAT.matteBlack, scene, false);
+  addMinMax(xLobbyEast - 0.04, 0, 0, xLobbyEast, yFrontEnd, 0.11, MAT.matteBlack, scene, false);
+  addMinMax(xBackEast - 0.04, yFrontEnd, 0, xBackEast, yBack, 0.11, MAT.matteBlack, scene, false);
+
+  // 30 ft Storefront Facade + Tokyo Mural + Marquee
   addMinMax(xDiv, -extT, 2.48, xLobbyEast + extT, 0, H, MAT.terracotta);
   addMinMax(xDiv - 0.35, -0.25, H, xLobbyEast + 0.35, 0.04, CFG.parapetH, MAT.terracotta, ceilingGroup);
   addMinMax(xDiv - 2.3, -0.62, 3.0, xDiv - 0.25, 0, 3.8, MAT.creamExt, ceilingGroup);
   addMinMax(xLobbyEast + 0.25, -0.62, 3.0, xLobbyEast + 2.3, 0, 3.8, MAT.creamExt, ceilingGroup);
-  // Marquee signbox (centered over full 30 ft Lobby storefront)
   const signCX = (xDiv + xLobbyEast) * 0.5;
   addBox(signCX, -0.34, 3.18, 3.80, 0.16, 0.72, MAT.matteBlack, scene, 0, false);
   addBox(signCX, -0.43, 3.18, 3.68, 0.02, 0.64, MAT.marquee, scene, 0, false);
-  // Storefront Tokyo cyberpunk mural glass wall + mullions + centered double doors (26..32 ft)
   addBox(signCX, -0.05, 1.24, xLobbyEast - xDiv - 0.16, 0.04, 2.42, MAT.storefront, scene, 0, false);
   [xDiv + 0.06, 18.0 * FT, 22.0 * FT, 26.0 * FT, 29.0 * FT, 32.0 * FT, 36.0 * FT, 40.0 * FT, xLobbyEast - 0.06].forEach((mx) => {
     addBox(mx, -0.04, 1.24, 0.06, 0.09, 2.46, MAT.chrome, scene, 0, false);
@@ -856,199 +979,64 @@ function initApp() {
   addCyl(xDiv + 0.24, -0.48, 0.52, 0.065, 1.04, MAT.straw);
   addCyl(xLobbyEast - 0.24, -0.48, 0.52, 0.065, 1.04, MAT.straw);
 
-  // Roll-up 14 ft Garage Door at North Backroom wall (Y = 60 ft)
+  // 14 ft Roll-up Garage Door (Y = 60 ft)
   const gd0 = xDiv + 0.34, gd1 = xBackEast - 0.34;
   addMinMax(xDiv, yBack, 0, gd0, yBack + extT, H, MAT.wallTaupe);
   addMinMax(gd1, yBack, 0, xBackEast + extT, yBack + extT, H, MAT.wallTaupe);
   addMinMax(gd0, yBack, 2.55, gd1, yBack + extT, H, MAT.wallTaupe);
-  for (let p = 0; p < 5; p++) {
-    addMinMax(gd0 + 0.02, yBack + 0.04, p * 0.51 + 0.01, gd1 - 0.02, yBack + 0.12, p * 0.51 + 0.49, MAT.garage);
-  }
+  for (let p = 0; p < 5; p++) addMinMax(gd0 + 0.02, yBack + 0.04, p * 0.51 + 0.01, gd1 - 0.02, yBack + 0.12, p * 0.51 + 0.49, MAT.garage);
   for (let w = 0; w < 4; w++) {
-    const wx = gd0 + 0.46 + w * ((gd1 - gd0 - 0.92) / 3);
-    addBox(wx, yBack + 0.08, 2.28, 0.62, 0.10, 0.26, MAT.glass, scene, 0, false);
+    addBox(gd0 + 0.46 + w * ((gd1 - gd0 - 0.92) / 3), yBack + 0.08, 2.28, 0.62, 0.10, 0.26, MAT.glass, scene, 0, false);
   }
 
   // Interior Dividing Walls
-  // 1) Center spine at X = 14 ft (5 ft Lounge doorway + Backroom doorway RIGHT NEXT TO ORIPA WALL at Y = 20..23.8 ft!)
   addWallOpenings([xDiv, 0], [xDiv, yBack], 0, H, intT, [
     [CFG.loungeStubY, CFG.loungeStubY + CFG.loungeDoorW, 0, 2.38],
     [20 * FT, 23.8 * FT, 0, 2.28],
   ], MAT.wallBlack);
-  // Olive-green doorway trim + white noren curtain between Lobby & Lounge
   const dy0 = CFG.loungeStubY, dy1 = dy0 + CFG.loungeDoorW;
   addBox(xDiv, dy0 + 0.04, 1.20, intT + 0.06, 0.08, 2.40, MAT.oliveTrim);
   addBox(xDiv, dy1 - 0.04, 1.20, intT + 0.06, 0.08, 2.40, MAT.oliveTrim);
   addBox(xDiv, (dy0 + dy1) * 0.5, 2.40, intT + 0.06, dy1 - dy0, 0.10, MAT.oliveTrim);
-  for (let n = 0; n < 4; n++) {
-    addBox(xDiv, dy0 + 0.22 + n * 0.36, 2.16, 0.025, 0.32, 0.40, MAT.white, scene, 0, false);
-  }
+  for (let n = 0; n < 4; n++) addBox(xDiv, dy0 + 0.22 + n * 0.36, 2.16, 0.025, 0.32, 0.40, MAT.white, scene, 0, false);
 
-  // 2) Lobby North Wall (Y = 20 ft, X = 14..44 ft) with staff passage west of fixed existing BR
-  addWallOpenings([xDiv, yFrontEnd], [xLobbyEast, yFrontEnd], 0, H, intT, [
-    [0.75, 1.75, 0, 2.18],
-  ], MAT.wallTaupe);
-
-  // 3) Fixed Existing Bathroom (BR) enclosure in SE corner of Backroom (X = 22..28 ft, Y = 20..26.5 ft)
-  //    West wall opens into Backroom corridor; East & South walls sit flush on X=28 & Y=20
+  addWallOpenings([xDiv, yFrontEnd], [xLobbyEast, yFrontEnd], 0, H, intT, [[0.75, 1.75, 0, 2.18]], MAT.wallTaupe);
+  // Fixed Existing Bathroom BR (SE corner of Backroom: X = 22..28 ft, Y = 20..26.5 ft)
   addWallOpenings([CFG.brX0, CFG.brY0], [CFG.brX0, CFG.brY1], 0, H, intT, [[0.55, 1.40, 0, 2.12]], MAT.wallTaupe);
   addMinMax(CFG.brX0, CFG.brY1 - intT * 0.5, 0, CFG.brX1, CFG.brY1 + intT * 0.5, H, MAT.wallTaupe);
+  // Bathroom fixed fixtures
+  addBox(CFG.brX1 - 0.34, CFG.brY1 - 0.62, 0.42, 0.48, 0.88, 0.84, MAT.lightOak);
+  addBox(CFG.brX1 - 0.34, CFG.brY1 - 0.62, 0.86, 0.36, 0.52, 0.08, MAT.white);
+  addBox(CFG.brX1 - 0.10, CFG.brY1 - 0.62, 1.48, 0.03, 0.72, 0.86, MAT.chrome, scene, 0, false);
+  addBox(CFG.brX1 - 0.42, CFG.brY0 + 0.28, 0.62, 0.44, 0.22, 0.46, MAT.white);
+  addCyl(CFG.brX1 - 0.42, CFG.brY0 + 0.56, 0.22, 0.20, 0.42, MAT.white);
 
-  // 4) Green/Glass PARTITION Wall at Y = 40 ft (X = 14..28 ft)
+  // Green/Glass Partition Wall (Y = 40 ft)
   addWallOpenings([xDiv, yPartition], [xBackEast, yPartition], 0, H, intT, [
-    [0.35, 1.45, 0.95, 2.35],
-    [1.65, 2.65, 0, 2.20],
-    [2.85, 3.92, 0.95, 2.35],
+    [0.35, 1.45, 0.95, 2.35], [1.65, 2.65, 0, 2.20], [2.85, 3.92, 0.95, 2.35],
   ], MAT.wallTaupe);
   addBox(xDiv + 0.90, yPartition, 1.65, 1.08, 0.04, 1.38, MAT.glass, scene, 0, false);
   addBox(xDiv + 3.38, yPartition, 1.65, 1.06, 0.04, 1.38, MAT.glass, scene, 0, false);
   addBox((xDiv + xBackEast) * 0.5, yPartition, 2.40, xBackEast - xDiv, intT + 0.04, 0.06, MAT.greenAccent, scene, 0, false);
 
-  // Ceilings (inside ceilingGroup so Cutaway hides them cleanly!)
-  addMinMax(0, 0, H, xDiv, yBack, H + 0.08, MAT.ceiling, ceilingGroup, false);
-  addMinMax(xDiv, 0, H, xLobbyEast, yFrontEnd, H + 0.08, MAT.ceiling, ceilingGroup, false);
-  addMinMax(xDiv, yFrontEnd, H, xBackEast, yBack, H + 0.08, MAT.ceiling, ceilingGroup, false);
-  addMinMax(xBackEast - 1.2, yFrontEnd - 2.35, CFG.soffitH, xLobbyEast, yFrontEnd, H, MAT.wallSoffit, ceilingGroup, false);
-  // Warm recessed LED pot lights embedded under the lowered Reception soffit
-  for (let lx = xBackEast - 0.5; lx < xLobbyEast - 0.5; lx += 1.45) {
-    addCyl(lx, yFrontEnd - 1.25, CFG.soffitH - 0.01, 0.085, 0.02, MAT.ledWarm, ceilingGroup);
-  }
-  // Lobby ceiling black track lighting + angled spotlight cans
-  addBox((xDiv + xLobbyEast) * 0.5, 2.35, H - 0.05, 6.2, 0.05, 0.05, MAT.matteBlack, ceilingGroup, 0, false);
-  for (let s = 0; s < 6; s++) {
-    addCyl(xDiv + 1.8 + s * 1.15, 2.35, H - 0.14, 0.045, 0.13, MAT.matteBlack, ceilingGroup, 0.35, 0);
-  }
-
-  // =========================================================================
-  // 7. LOBBY (30 FT WIDE: NEW OAK FRONT DESK, SHANKS, SLAB WALL, STEPPED 777 ISLAND)
-  // =========================================================================
-  // A) NEW FRONT DESK: Twin Light-Oak & Glass Display Counters (new photo #1)
-  function addOakGlassCounter(cx, cy, w, d, h) {
-    const kh = 0.22;
-    addBox(cx, cy, kh * 0.5, w, d, kh, MAT.lightOak);
-    addBox(cx - w * 0.5 + 0.025, cy, h * 0.5, 0.05, d, h, MAT.lightOak);
-    addBox(cx + w * 0.5 - 0.025, cy, h * 0.5, 0.05, d, h, MAT.lightOak);
-    addBox(cx, cy + d * 0.14, kh + (h - kh) * 0.48, w - 0.12, d * 0.52, (h - kh) * 0.88, MAT.matteBlack);
-    addBox(cx, cy - d * 0.5 + 0.015, kh + 0.018, w - 0.08, 0.03, 0.036, MAT.matteBlack);
-    addBox(cx, cy - d * 0.5 + 0.015, h - 0.018, w - 0.08, 0.03, 0.036, MAT.matteBlack);
-    addBox(cx, cy, h - 0.008, w - 0.06, d - 0.02, 0.014, MAT.glass, scene, 0, false);
-    addBox(cx, cy - d * 0.5 + 0.012, kh + (h - kh) * 0.5, w - 0.09, 0.012, h - kh - 0.05, MAT.glass, scene, 0, false);
-    addBox(cx, cy - d * 0.42, h - 0.035, w - 0.14, 0.022, 0.018, MAT.ledWarm, scene, 0, false);
-    for (let i = 0; i < 6; i++) {
-      addBox(cx - w * 0.38 + i * (w * 0.76 / 5), cy - d * 0.28, kh + 0.065, 0.09, 0.02, 0.12, cardMats[i % 4], scene, 0, false);
-    }
-  }
-  const recCX = 26.5 * FT; // ~8.08 m, centered in front of the 5-tier floating sealed-box shelves (photos #4 & #5)
-  const deskY = yFrontEnd - 1.75;
-  addOakGlassCounter(recCX - 0.80, deskY, 1.56, 0.64, 0.94);
-  addOakGlassCounter(recCX + 0.80, deskY, 1.56, 0.64, 0.94);
-  addFloorDecal(recCX, deskY, 3.65, 1.15, matContactShadow);
-  // POS register on left desk
-  addBox(recCX - 1.22, deskY + 0.08, 0.97, 0.32, 0.28, 0.06, MAT.matteBlack);
-  addBox(recCX - 1.22, deskY + 0.10, 1.14, 0.26, 0.03, 0.20, MAT.screen, scene, 0, false);
-
-  // 5-tier Floating Oak Sealed Product Shelves behind Reception (real store photo texture + 3D oak shelves!)
+  // Fixed Wall-Mounted Architecture (Floating Shelves, Neon Signs, East Slab Wall, Pokémon Mural, Wall Scrolls, Podcast Acoustic Slats)
+  const recCX = 26.5 * FT;
   addBox(recCX, yFrontEnd - 0.13, 1.68, 3.32, 0.02, 1.38, MAT.frontShelfPhoto, scene, 0, false);
-  for (let t = 0; t < 5; t++) {
-    const sz = 1.10 + t * 0.27;
-    addBox(recCX, yFrontEnd - 0.20, sz, 3.32, 0.22, 0.032, MAT.lightOak);
-  }
-
-  // Interior Golden "777 CARD FACTORY" Straw-Hat Neon Sign + warm halo glow
+  for (let t = 0; t < 5; t++) addBox(recCX, yFrontEnd - 0.20, 1.10 + t * 0.27, 3.32, 0.22, 0.032, MAT.lightOak);
   addBox(recCX + 2.15, yFrontEnd - 0.10, 2.04, 0.96, 0.04, 0.68, MAT.interiorNeon, scene, 0, false);
   addGlowSprite(recCX + 2.15, yFrontEnd - 0.22, 2.04, 0xfbbf24, 1.65, 1.15);
 
-  // B) SHANKS LIFE-SIZE STATUE right next to shelves/neon facing WEST toward Reception (photos #4 & #5!)
-  (function buildShanks(cx, cy, rotZ) {
-    addFloorDecal(cx, cy, 1.15, 1.15, matContactShadow);
-    addCyl(cx, cy, 0.02, 0.44, 0.04, MAT.warmWood);
-    addCyl(cx - 0.12, cy, 0.44, 0.08, 0.78, MAT.matteBlack);
-    addCyl(cx + 0.12, cy, 0.44, 0.08, 0.78, MAT.matteBlack);
-    addBox(cx, cy, 1.08, 0.40, 0.24, 0.54, MAT.white, scene, rotZ);
-    addBox(cx, cy, 0.84, 0.42, 0.26, 0.10, MAT.shanksRed, scene, rotZ);
-    addBox(cx + Math.cos(rotZ) * 0.10, cy + Math.sin(rotZ) * 0.10, 0.94, 0.52, 0.26, 1.02, MAT.matteBlack, scene, rotZ);
-    addSph(cx, cy, 1.48, 0.135, MAT.skin);
-    addSph(cx + 0.02, cy, 1.54, 0.145, MAT.shanksRed, scene, 1.05, 1.05, 0.86);
-    const hx = cx - Math.cos(rotZ) * 0.50, hy = cy - Math.sin(rotZ) * 0.50;
-    addBox((cx + hx) * 0.5, (cy + hy) * 0.5, 1.24, 0.46, 0.09, 0.09, MAT.white, scene, rotZ);
-    addCyl(hx, hy, 1.26, 0.22, 0.025, MAT.straw);
-    addCyl(hx, hy, 1.32, 0.12, 0.11, MAT.straw);
-    addCyl(hx, hy, 1.285, 0.124, 0.032, MAT.shanksRed);
-  })(35.8 * FT, yFrontEnd - 0.88, 0.0);
-
-  // Short glass plushie/collectible showcase wall in NE corner behind Shanks (photo #5)
+  // NE Corner Showcase + East Black LED Slab Wall
   addBox(40.5 * FT, yFrontEnd - 0.30, 1.05, 2.15, 0.42, 2.10, MAT.matteBlack);
   addBox(40.5 * FT, yFrontEnd - 0.52, 1.10, 2.05, 0.02, 1.85, MAT.glass, scene, 0, false);
   addBox(40.5 * FT, yFrontEnd - 0.46, 1.98, 1.98, 0.03, 0.03, MAT.ledCool, scene, 0, false);
-
-  // C) LONG BLACK LED-LIT SLAB WALL along East Wall (X = 44 ft) + Real Photo Back + Marble Gold Reflections!
   const swX = xLobbyEast - 0.18;
   addMinMax(swX - 0.18, 0.85, 0, xLobbyEast - 0.02, yFrontEnd - 0.95, 2.18, MAT.matteBlack);
   addBox(swX - 0.19, 2.98, 1.09, 0.02, 4.18, 2.12, MAT.slabWallPhoto, scene, 0, false);
-  for (let row = 0; row < 5; row++) {
-    const rz = 0.26 + row * 0.42;
-    addBox(swX - 0.20, 2.98, rz + 0.36, 0.02, 4.16, 0.016, MAT.ledWarm, scene, 0, false);
-  }
-  // Iconic warm-gold LED reflection across the glossy white marble tiles (matches camera #5!)
-  addFloorDecal(xLobbyEast - 1.55, 3.00, 2.75, 4.30, matGoldReflect, 0.009);
+  for (let row = 0; row < 5; row++) addBox(swX - 0.20, 2.98, 0.62 + row * 0.42, 0.02, 4.16, 0.016, MAT.ledWarm, scene, 0, false);
 
-  // D) NEW 5-TIER STEPPED GOLD-LIT "777 | CARD FACTORY" SLAB ISLAND (new photo #2)
-  //    Right in front of the East Slab Wall with contact shadow + golden floor reflection!
-  (function buildSteppedIsland(cx, cy, lenY, depX, h) {
-    addFloorDecal(cx, cy, depX + 0.55, lenY + 0.55, matContactShadow);
-    addFloorDecal(cx - depX * 0.95, cy, 1.35, lenY + 0.25, matGoldReflect, 0.010);
-    const ph = 0.17, tiers = 5;
-    addBox(cx, cy, ph * 0.5, depX, lenY, ph, MAT.matteBlack);
-    addBox(cx - depX * 0.5 - 0.008, cy, ph * 0.52, 0.012, 0.72, 0.13, MAT.islandBadge, scene, 0, false);
-    const inL = lenY - 0.10, inD = depX - 0.10;
-    const th = (h - ph - 0.12) / tiers, sd = inD / (tiers + 0.4);
-    for (let t = 0; t < tiers; t++) {
-      const zt = ph + (t + 1) * th;
-      const xf = (cx - inD * 0.5) + t * sd;
-      addMinMax(xf, cy - inL * 0.5, ph + t * th, cx + inD * 0.5, cy + inL * 0.5, zt, MAT.lightOak);
-      addBox(xf + 0.012, cy, zt + 0.008, 0.018, inL - 0.04, 0.015, MAT.ledGold, scene, 0, false);
-      for (let s = 0; s < 14; s++) {
-        const sy = (cy - inL * 0.46) + s * (inL * 0.92 / 13);
-        // Graded PSA white header + colorful holo card art inside acrylic slab
-        addBox(xf + sd * 0.48, sy, zt + 0.072, 0.016, 0.09, 0.135, cardMats[(s + t) % 4], scene, 0, false);
-        addBox(xf + sd * 0.47, sy, zt + 0.125, 0.018, 0.082, 0.025, MAT.white, scene, 0, false);
-      }
-    }
-    const gh = h - ph, gz = ph + gh * 0.5;
-    addBox(cx, cy, h, depX, lenY, 0.012, MAT.glass, scene, 0, false);
-    addBox(cx - depX * 0.5, cy, gz, 0.012, lenY, gh, MAT.glass, scene, 0, false);
-    addBox(cx + depX * 0.5, cy, gz, 0.012, lenY, gh, MAT.glass, scene, 0, false);
-    addBox(cx, cy - lenY * 0.5, gz, depX, 0.012, gh, MAT.glass, scene, 0, false);
-    addBox(cx, cy + lenY * 0.5, gz, depX, 0.012, gh, MAT.glass, scene, 0, false);
-    [-1, 1].forEach((sx) => [-1, 1].forEach((sy) => {
-      addBox(cx + sx * depX * 0.5, cy + sy * lenY * 0.5, h - 0.01, 0.04, 0.04, 0.04, MAT.chrome, scene, 0, false);
-    }));
-  })(xLobbyEast - 1.85, 3.05, 2.45, 0.98, 1.20);
-
-  // E) Front Illuminated Card Cases (real card case photo texture!), Shoji Screens & West Showcases
-  [16.2 * FT, 19.2 * FT, 22.2 * FT, 35.8 * FT, 38.8 * FT, 41.8 * FT].forEach((cx) => {
-    addFloorDecal(cx, 0.34, 0.95, 0.72, matContactShadow);
-    addBox(cx, 0.34, 1.02, 0.72, 0.44, 2.04, MAT.matteBlack);
-    addBox(cx, 0.55, 1.06, 0.64, 0.02, 1.82, MAT.cardCasePhoto, scene, 0, false);
-    addBox(cx, 0.57, 1.14, 0.66, 0.015, 1.66, MAT.glass, scene, 0, false);
-    addBox(cx, 0.52, 1.96, 0.60, 0.03, 0.03, MAT.ledCool, scene, 0, false);
-  });
-  [24.8 * FT, 33.2 * FT].forEach((sx) => {
-    addBox(sx, 0.58, 0.90, 0.62, 0.05, 1.80, MAT.shoji);
-  });
-  [3.85, 4.95].forEach((fy) => {
-    addBox(xDiv + 0.28, fy, 0.22, 0.44, 0.90, 0.44, MAT.matteBlack);
-    addBox(xDiv + 0.28, fy, 1.12, 0.42, 0.88, 1.36, MAT.glass, scene, 0, false);
-    addBox(xDiv + 0.28, fy, 1.78, 0.38, 0.84, 0.03, MAT.ledCool, scene, 0, false);
-  });
-
-  // =========================================================================
-  // 8. LOUNGE (RELOCATED DARK MARBLE DESK, POKÉMON MURAL, SOFA & RED CABINET)
-  // =========================================================================
-  // Giant Pokémon Wall Mural (Charmander -> Pikachu -> Bulbasaur -> Squirtle) on West Wall
+  // Giant Pokémon Wall Mural + Lounge South Wall Shelves + Tournament Wall Art & Lanterns
   addBox(0.03, 4.15, H * 0.49, 0.04, 7.60, H - 0.10, MAT.mural, scene, 0, false);
-
-  // Lounge South Wall: Drink Fridge, White 777 Snack Rack, Black 777 Retail Shelf
   addBox(xDiv - 0.52, 0.42, 1.05, 0.70, 0.68, 2.10, MAT.matteBlack);
   addBox(xDiv - 0.52, 0.77, 1.12, 0.58, 0.02, 1.56, MAT.glass, scene, 0, false);
   addBox(xDiv - 0.52, 0.73, 1.84, 0.54, 0.03, 0.03, MAT.ledCool, scene, 0, false);
@@ -1057,194 +1045,492 @@ function initApp() {
   addBox(1.35, 0.34, 1.04, 1.75, 0.42, 2.08, MAT.matteBlack);
   addBox(1.35, 0.56, 1.96, 0.52, 0.03, 0.14, MAT.ledCool, scene, 0, false);
 
-  // RELOCATED OLD DARK-MARBLE FRONT DESK IN LOUNGE (new photo #3!)
-  addBox(2.15, 1.65, 0.48, 2.25, 0.66, 0.96, MAT.marbleDark);
-  addBox(3.12, 1.25, 0.46, 0.48, 0.62, 0.92, MAT.marbleDark);
-  addBox(2.55, 1.68, 1.10, 0.28, 0.04, 0.22, MAT.white, scene, 0, false);
-  addBox(1.80, 1.66, 0.97, 0.64, 0.36, 0.01, MAT.cardC, scene, 0, false);
-
-  // Black Leather Loveseat (with Le Corbusier chrome tubular frame!) + Armchair + Glass Coffee Table + 3 Ottomans + Contact Shadows
-  addFloorDecal(2.15, 1.65, 2.65, 1.05, matContactShadow);
-  addFloorDecal(2.15, 2.52, 1.95, 1.10, matContactShadow);
-  addBox(2.15, 2.48, 0.28, 1.54, 0.76, 0.32, MAT.leather);
-  addBox(2.15, 2.15, 0.60, 1.54, 0.18, 0.54, MAT.leather);
-  addBox(1.42, 2.48, 0.48, 0.14, 0.76, 0.44, MAT.leather);
-  addBox(2.88, 2.48, 0.48, 0.14, 0.76, 0.44, MAT.leather);
-  // Chrome tubular side rails on loveseat
-  [1.34, 2.96].forEach((rx) => {
-    addBox(rx, 2.48, 0.70, 0.025, 0.78, 0.025, MAT.chrome, scene, 0, false);
-    addBox(rx, 2.48, 0.14, 0.025, 0.78, 0.025, MAT.chrome, scene, 0, false);
-    addBox(rx, 2.86, 0.42, 0.025, 0.025, 0.58, MAT.chrome, scene, 0, false);
-  });
-  // Matching black chrome-frame leather armchair tucked in front of Bulbasaur facing East
-  addFloorDecal(0.62, 3.65, 1.15, 1.15, matContactShadow);
-  addBox(0.62, 3.65, 0.28, 0.82, 0.84, 0.32, MAT.leather);
-  addBox(0.28, 3.65, 0.60, 0.18, 0.84, 0.54, MAT.leather);
-  [3.21, 4.09].forEach((ry) => {
-    addBox(0.62, ry, 0.70, 0.84, 0.025, 0.025, MAT.chrome, scene, 0, false);
-    addBox(1.03, ry, 0.42, 0.025, 0.025, 0.58, MAT.chrome, scene, 0, false);
-  });
-  addFloorDecal(1.95, 3.65, 1.15, 1.15, matContactShadow);
-  addBox(1.95, 3.65, 0.44, 0.86, 0.86, 0.025, MAT.glass, scene, 0, false);
-  [-0.41, 0.41].forEach((sx) => [-0.41, 0.41].forEach((sy) => {
-    addBox(1.95 + sx, 3.65 + sy, 0.22, 0.03, 0.03, 0.44, MAT.matteBlack, scene, 0, false);
-  }));
-  [[2.82, 3.55], [3.08, 3.98], [2.62, 4.10]].forEach(([ox, oy]) => {
-    addFloorDecal(ox, oy, 0.56, 0.56, matContactShadow);
-    addCyl(ox, oy, 0.22, 0.20, 0.38, MAT.leather);
-    addCyl(ox, oy, 0.04, 0.205, 0.07, MAT.gold);
-  });
-
-  // Wood-framed Red-Backed ORIPA WALL Cabinet + 3 Anime Scrolls RIGHT NEXT TO BACKROOM DOOR (photo #1!)
+  // Oripa Wall Cabinet & Scrolls right next to Backroom door
   addBox(xDiv - 0.24, 4.92, 1.02, 0.34, 2.15, 2.02, MAT.warmWood);
   addBox(xDiv - 0.13, 4.92, 1.02, 0.04, 2.02, 1.88, MAT.redBack, scene, 0, false);
   addBox(xDiv - 0.41, 4.92, 1.02, 0.02, 2.02, 1.88, MAT.glass, scene, 0, false);
-  // Rows of black/red Oripa boxes inside the Oripa wall display
-  for (let r = 0; r < 6; r++) {
-    for (let c = 0; c < 8; c++) {
-      addBox(xDiv - 0.24, 4.05 + c * 0.245, 0.28 + r * 0.29, 0.12, 0.16, 0.15, MAT.matteBlack, scene, 0, false);
-    }
-  }
-  [[4.25, MAT.cardD], [4.92, MAT.cardB], [5.58, MAT.cardC]].forEach(([sy, m]) => {
-    addBox(xDiv - 0.10, sy, 2.52, 0.025, 0.46, 0.78, m, scene, 0, false);
-  });
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) addBox(xDiv - 0.24, 4.05 + c * 0.245, 0.28 + r * 0.29, 0.12, 0.16, 0.15, MAT.matteBlack, scene, 0, false);
+  [[4.25, MAT.cardD], [4.92, MAT.cardB], [5.58, MAT.cardC]].forEach(([sy, m]) => addBox(xDiv - 0.10, sy, 2.52, 0.025, 0.46, 0.78, m, scene, 0, false));
 
-  // =========================================================================
-  // 9. TOURNAMENT HALL (6 HORIZONTAL 6x2.5 FT TABLES, 36 CHAIRS, EAST SOFA & LANTERNS!)
-  //    Matches security cam photos #1, #2, #3!
-  // =========================================================================
-  for (let i = 0; i < 6; i++) {
-    const cx = 1.38, cy = 6.20 + i * 1.92;
-    const tw = 1.84, td = 0.78, th = 0.75;
-    addFloorDecal(cx, cy, tw + 0.55, td + 0.95, matContactShadow);
-    addBox(cx, cy, th, tw, td, 0.04, MAT.warmWood);
-    [-tw * 0.45, tw * 0.45].forEach((sx) => [-td * 0.43, td * 0.43].forEach((sy) => {
-      addBox(cx + sx, cy + sy, th * 0.5, 0.04, 0.04, th, MAT.matteBlack, scene, 0, false);
-    }));
-    // 6 chairs per table (3 South + 3 North)
-    [-td * 0.5 - 0.25, td * 0.5 + 0.25].forEach((sy, si) => {
-      const bo = si === 0 ? -0.18 : 0.18;
-      [-0.58, 0.0, 0.58].forEach((sx) => {
-        addBox(cx + sx, cy + sy, 0.45, 0.42, 0.40, 0.06, MAT.leather);
-        addBox(cx + sx, cy + sy + bo, 0.72, 0.40, 0.06, 0.34, MAT.leather);
-        addBox(cx + sx, cy + sy, 0.22, 0.32, 0.32, 0.42, MAT.matteBlack, scene, 0, false);
-      });
-    });
-  }
-  // Black chrome-frame leather couch & grey trash can along East matte-black wall (photos #1, #2, #3)
-  addBox(xDiv - 0.48, 12.15, 0.28, 0.78, 1.72, 0.34, MAT.leather);
-  addBox(xDiv - 0.16, 12.15, 0.60, 0.18, 1.72, 0.56, MAT.leather);
-  addBox(xDiv - 0.32, 10.90, 0.38, 0.36, 0.36, 0.76, MAT.concrete);
-  // Framed anime posters on West wall & Naruto/anime scrolls on East wall north of Backroom doorway
   for (let i = 0; i < 6; i++) addBox(0.04, 8.45 + i * 1.55, 1.62, 0.03, 0.62, 1.12, cardMats[i % 4], scene, 0, false);
   for (let i = 0; i < 6; i++) addBox(xDiv - 0.10, 8.15 + i * 1.58, 1.88, 0.03, 0.52, 1.18, cardMats[(i + 1) % 4], scene, 0, false);
-  // Hanging colorful origami cranes/stars along ceiling aisle (photos #1 & #2!)
-  [[2.7, 7.6, MAT.shanksRed], [2.5, 11.4, MAT.cardB], [2.9, 13.8, MAT.cardD], [2.6, 15.6, MAT.cardC]].forEach(([ox, oy, om]) => {
-    addBox(ox, oy, 2.32, 0.24, 0.24, 0.16, om, scene, Math.PI * 0.25, false);
-  });
-  // White hanging Japanese paper lanterns + Rear Arcade + 4 Back Banners (photo #3)
-  [[2.9, 16.4], [3.4, 16.8], [3.1, 17.3], [3.6, 17.6]].forEach(([lx, ly]) => {
-    addCyl(lx, ly, 2.58, 0.14, 0.32, MAT.white);
-  });
+  [[2.7, 7.6, MAT.shanksRed], [2.5, 11.4, MAT.cardB], [2.9, 13.8, MAT.cardD], [2.6, 15.6, MAT.cardC]].forEach(([ox, oy, om]) => addBox(ox, oy, 2.32, 0.24, 0.24, 0.16, om, scene, Math.PI * 0.25, false));
+  [[2.9, 16.4], [3.4, 16.8], [3.1, 17.3], [3.6, 17.6]].forEach(([lx, ly]) => addCyl(lx, ly, 2.58, 0.14, 0.32, MAT.ledWarm));
   addBox(xDiv - 0.58, yBack - 0.32, 1.15, 0.72, 0.52, 1.65, MAT.matteBlack);
   addBox(xDiv - 0.58, yBack - 0.59, 1.38, 0.50, 0.03, 0.44, MAT.screen, scene, 0, false);
   for (let i = 0; i < 4; i++) addBox(0.55 + i * 0.68, yBack - 0.05, 1.45, 0.56, 0.04, 1.65, cardMats[i % 4], scene, 0, false);
-  // Track rails in ceilingGroup
-  [1.15, 3.15].forEach((rx) => addBox(rx, 10.5, H - 0.06, 0.05, 14.5, 0.05, MAT.matteBlack, ceilingGroup, 0, false));
 
-  // =========================================================================
-  // 10. BACK ROOM (FIXED EXISTING BR + VENDING/MICROWAVE/RIP-N-SHIP + PODCAST/OFFICE/STOCK)
-  // =========================================================================
-  // A) Fixed Existing Bathroom BR (SE corner of Backroom: X = 22..28 ft, Y = 20..26.5 ft)
-  addBox(CFG.brX1 - 0.34, CFG.brY1 - 0.62, 0.42, 0.48, 0.88, 0.84, MAT.lightOak);
-  addBox(CFG.brX1 - 0.34, CFG.brY1 - 0.62, 0.86, 0.36, 0.52, 0.08, MAT.white);
-  addBox(CFG.brX1 - 0.10, CFG.brY1 - 0.62, 1.48, 0.03, 0.72, 0.86, MAT.chrome, scene, 0, false);
-  addBox(CFG.brX1 - 0.42, CFG.brY0 + 0.28, 0.62, 0.44, 0.22, 0.46, MAT.white);
-  addCyl(CFG.brX1 - 0.42, CFG.brY0 + 0.56, 0.22, 0.20, 0.42, MAT.white);
-
-  // B) FRONT OF PARTITION (Y = 20..40 ft): VENDING + MICROWAVE (north of BR) + RIP N SHIP
-  [[CFG.brY1 + 0.75, MAT.shanksRed, MAT.ledCool], [CFG.brY1 + 1.88, MAT.cardA, MAT.ledWarm]].forEach(([vy, vm, lm]) => {
-    addBox(xBackEast - 0.44, vy, 1.02, 0.80, 1.00, 2.04, MAT.matteBlack);
-    addBox(xBackEast - 0.85, vy, 1.18, 0.03, 0.76, 1.26, MAT.glass, scene, 0, false);
-    addBox(xBackEast - 0.85, vy, 1.92, 0.04, 0.84, 0.16, vm, scene, 0, false);
-    addBox(xBackEast - 0.80, vy, 1.75, 0.03, 0.72, 0.03, lm, scene, 0, false);
-  });
-  // Microwave & Refreshment Station between Vending and Partition
-  const mwY = yPartition - 0.92;
-  addBox(xBackEast - 0.36, mwY, 0.45, 0.64, 1.38, 0.90, MAT.matteBlack);
-  addBox(xBackEast - 0.36, mwY, 0.92, 0.68, 1.42, 0.04, MAT.lightOak);
-  addBox(xBackEast - 0.34, mwY - 0.26, 1.12, 0.42, 0.54, 0.34, MAT.chrome);
-  addBox(xBackEast - 0.56, mwY - 0.26, 1.12, 0.02, 0.36, 0.26, MAT.matteBlack, scene, 0, false);
-  addBox(xBackEast - 0.32, mwY + 0.32, 1.08, 0.24, 0.24, 0.28, MAT.matteBlack);
-  addBox(xBackEast - 0.18, mwY, 1.72, 0.30, 1.30, 0.04, MAT.lightOak);
-
-  // Rip n Ship Live Streaming Studio
-  const rnsX = xDiv + 1.30, rnsY = yPartition - 1.45;
-  addBox(rnsX, rnsY, 0.76, 0.84, 1.85, 0.045, MAT.lightOak);
-  addBox(rnsX, rnsY - 0.82, 0.38, 0.76, 0.06, 0.76, MAT.matteBlack);
-  addBox(rnsX, rnsY + 0.82, 0.38, 0.76, 0.06, 0.76, MAT.matteBlack);
-  addBox(rnsX, rnsY, 0.79, 0.52, 0.96, 0.01, MAT.cardC, scene, 0, false);
-  addCyl(rnsX + 0.32, rnsY - 0.65, 1.42, 0.02, 1.32, MAT.matteBlack);
-  addCyl(rnsX + 0.32, rnsY + 0.65, 1.42, 0.02, 1.32, MAT.matteBlack);
-  addBox(rnsX + 0.06, rnsY, 2.05, 0.04, 1.36, 0.04, MAT.matteBlack);
-  addBox(rnsX, rnsY, 1.98, 0.12, 0.14, 0.10, MAT.matteBlack);
-  addCyl(rnsX + 0.34, rnsY, 1.62, 0.22, 0.04, MAT.ledCool, scene, 0, Math.PI * 0.5);
-  addBox(rnsX + 0.24, rnsY - 0.42, 1.08, 0.04, 0.54, 0.34, MAT.screen, scene, 0, false);
-  addBox(rnsX + 0.24, rnsY + 0.42, 1.08, 0.04, 0.54, 0.34, MAT.screen, scene, 0, false);
-  addBox(rnsX - 0.68, rnsY, 0.46, 0.50, 0.50, 0.08, MAT.leather);
-  addBox(rnsX - 0.90, rnsY, 0.92, 0.10, 0.46, 0.84, MAT.shanksRed);
-  addBox(xDiv + 0.24, rnsY, 1.05, 0.34, 1.90, 2.10, MAT.matteBlack);
-  addBox(xDiv + 0.16, rnsY, 2.40, 0.04, 1.25, 0.28, MAT.ripNeon, scene, 0, false);
-  addGlowSprite(xDiv + 0.32, rnsY, 2.40, 0x38bdf8, 1.8, 0.85);
-  addFloorDecal(rnsX, rnsY, 1.55, 2.20, matContactShadow);
-
-  // C) BACK OF PARTITION (Y = 40..60 ft): PODCAST + OFFICE + STOCKROOM + GARAGE DOOR
-  // Podcast Studio (SW corner behind Partition)
-  const podX = xDiv + 1.15, podY = yPartition + 1.45;
-  addBox(xDiv + 0.09, podY, 1.35, 0.02, 2.55, 2.55, MAT.foam, scene, 0, false);
+  // Backroom fixed wall treatments (Rip n Ship neon, Podcast wood slats & glass wall)
+  addBox(xDiv + 0.16, yPartition - 1.45, 2.40, 0.04, 1.25, 0.28, MAT.ripNeon, scene, 0, false);
+  addGlowSprite(xDiv + 0.32, yPartition - 1.45, 2.40, 0x38bdf8, 1.8, 0.85);
+  addBox(xDiv + 0.09, yPartition + 1.45, 1.35, 0.02, 2.55, 2.55, MAT.foam, scene, 0, false);
   for (let s = 0; s < 14; s++) addBox(xDiv + 0.11, yPartition + 0.25 + s * 0.18, 1.35, 0.04, 0.07, 2.55, MAT.lightOak, scene, 0, false);
-  addBox(xDiv + 0.16, podY, 2.28, 0.04, 1.15, 0.26, MAT.podNeon, scene, 0, false);
-  addGlowSprite(xDiv + 0.32, podY, 2.28, 0xc084fc, 1.7, 0.85);
-  addFloorDecal(podX, podY, 1.95, 1.95, matContactShadow);
-  addBox(xDiv + 2.25, podY, 1.35, 0.04, 2.35, 2.55, MAT.glass, scene, 0, false);
-  addBox(xDiv + 2.25, podY, 2.64, 0.07, 2.40, 0.06, MAT.matteBlack);
-  addCyl(podX, podY, 0.75, 0.66, 0.05, MAT.warmWood);
-  addCyl(podX, podY, 0.37, 0.16, 0.72, MAT.matteBlack);
-  for (let i = 0; i < 3; i++) {
-    const a = (30 + i * 120) * Math.PI / 180;
-    const mx = podX + Math.cos(a) * 0.42, my = podY + Math.sin(a) * 0.42;
-    const cx = podX + Math.cos(a) * 0.96, cy = podY + Math.sin(a) * 0.96;
-    addCyl(mx, my, 0.96, 0.015, 0.42, MAT.matteBlack);
-    addBox(cx, cy, 0.46, 0.44, 0.44, 0.07, MAT.leather, scene, a);
-    addBox(cx + Math.cos(a) * 0.18, cy + Math.sin(a) * 0.18, 0.76, 0.07, 0.42, 0.48, MAT.leather, scene, a);
-  }
+  addBox(xDiv + 0.16, yPartition + 1.45, 2.28, 0.04, 1.15, 0.26, MAT.podNeon, scene, 0, false);
+  addGlowSprite(xDiv + 0.32, yPartition + 1.45, 2.28, 0xc084fc, 1.7, 0.85);
+  addBox(xDiv + 2.25, yPartition + 1.45, 1.35, 0.04, 2.35, 2.55, MAT.glass, scene, 0, false);
+  addBox(xDiv + 2.25, yPartition + 1.45, 2.64, 0.07, 2.40, 0.06, MAT.matteBlack);
 
-  // Office Zone (East side behind Partition)
-  const offX = xBackEast - 0.95, offY = yPartition + 1.40;
-  addBox(offX, offY, 0.75, 0.76, 1.60, 0.045, MAT.warmWood);
-  addBox(offX + 0.35, offY - 0.85, 0.75, 0.80, 0.62, 0.045, MAT.warmWood);
-  addBox(offX + 0.12, offY + 0.52, 0.36, 0.50, 0.46, 0.70, MAT.matteBlack);
-  addBox(offX + 0.18, offY - 0.25, 1.06, 0.04, 0.52, 0.32, MAT.screen, scene, 0, false);
-  addBox(offX + 0.18, offY + 0.30, 1.06, 0.04, 0.52, 0.32, MAT.screen, scene, 0, false);
-  addBox(offX - 0.58, offY, 0.46, 0.48, 0.48, 0.07, MAT.leather);
-  addBox(offX - 0.80, offY, 0.84, 0.08, 0.46, 0.68, MAT.leather);
+  // Ceilings + Recessed Downlights + Track Spotlights (in ceilingGroup!)
+  addMinMax(0, 0, H, xDiv, yBack, H + 0.08, MAT.ceiling, ceilingGroup, false);
+  addMinMax(xDiv, 0, H, xLobbyEast, yFrontEnd, H + 0.08, MAT.ceiling, ceilingGroup, false);
+  addMinMax(xDiv, yFrontEnd, H, xBackEast, yBack, H + 0.08, MAT.ceiling, ceilingGroup, false);
+  addMinMax(xBackEast - 1.2, yFrontEnd - 2.35, CFG.soffitH, xLobbyEast, yFrontEnd, H, MAT.wallSoffit, ceilingGroup, false);
+  for (let lx = xBackEast - 0.5; lx < xLobbyEast - 0.5; lx += 1.45) addCyl(lx, yFrontEnd - 1.25, CFG.soffitH - 0.01, 0.09, 0.02, MAT.ledWarm, ceilingGroup);
+  addBox((xDiv + xLobbyEast) * 0.5, 2.35, H - 0.05, 6.4, 0.05, 0.05, MAT.matteBlack, ceilingGroup, 0, false);
+  for (let s = 0; s < 6; s++) addCyl(xDiv + 1.6 + s * 1.15, 2.35, H - 0.14, 0.045, 0.13, MAT.matteBlack, ceilingGroup, 0.35, 0);
+  [1.15, 3.15].forEach((rx) => {
+    addBox(rx, 10.5, H - 0.06, 0.05, 14.5, 0.05, MAT.matteBlack, ceilingGroup, 0, false);
+    for (let ty = 4.0; ty <= 16.5; ty += 2.5) addCyl(rx, ty, H - 0.15, 0.04, 0.12, MAT.matteBlack, ceilingGroup, 0.3, 0);
+  });
 
-  // Stockroom Heavy-Duty Warehouse Racks leading to 14 ft Garage Door
-  [xDiv + 0.42, xBackEast - 0.42].forEach((rx) => {
-    for (let r = 0; r < 2; r++) {
-      const ry = yPartition + 3.55 + r * 1.48;
+  // =========================================================================
+  // 8. INTERACTIVE FURNITURE FACTORY (16 High-Detail Movable Store Pieces!)
+  // =========================================================================
+  const CATALOG = [
+    { type: "slab_island",     name: "777 Slab Island",     sub: "5-tier stepped",   radius: 1.4 },
+    { type: "oak_counter",     name: "Oak Front Desk",      sub: "Glass showcase",   radius: 0.9 },
+    { type: "card_case",       name: "Tall Card Case",      sub: "LED singles",      radius: 0.55 },
+    { type: "led_console",     name: "LED Glass Console",   sub: "Blueprint case",   radius: 0.85 },
+    { type: "tourn_table",     name: "Tournament Set",      sub: "Table + 6 chairs", radius: 1.2 },
+    { type: "chrome_sofa",     name: "Leather Loveseat",    sub: "Chrome frame",     radius: 1.0 },
+    { type: "chrome_armchair", name: "Leather Armchair",    sub: "Chrome frame",     radius: 0.65 },
+    { type: "coffee_table",    name: "Glass Coffee Table",  sub: "Lounge center",    radius: 0.6 },
+    { type: "ottoman",         name: "Velvet Ottoman",      sub: "Gold base",        radius: 0.35 },
+    { type: "marble_desk",     name: "Old Marble Desk",     sub: "Secondary POS",    radius: 1.3 },
+    { type: "vending",         name: "Vending Machine",     sub: "TCG / Drinks",     radius: 0.65 },
+    { type: "microwave_bar",   name: "Microwave Counter",   sub: "Refreshments",     radius: 0.9 },
+    { type: "rip_n_ship",      name: "Rip n Ship Studio",   sub: "Desk + Ringlight", radius: 1.2 },
+    { type: "podcast_set",     name: "Podcast Table",       sub: "3 mics + chairs",  radius: 1.15 },
+    { type: "office_desk",     name: "Office L-Desk",       sub: "Dual monitors",    radius: 1.1 },
+    { type: "stock_rack",      name: "Stockroom Rack",      sub: "4-tier cases",     radius: 0.85 },
+    { type: "plant",           name: "Potted Plant",        sub: "Lush greenery",    radius: 0.45 },
+    { type: "shoji",           name: "Shoji Screen",        sub: "Cherry blossom",   radius: 0.45 },
+    { type: "shanks",          name: "Shanks Statue",       sub: "Life-size",        radius: 0.55 },
+  ];
+
+  function buildFurnitureMesh(type) {
+    const g = new THREE.Group();
+    if (type === "slab_island") {
+      const depX = 0.98, lenY = 2.45, h = 1.20, ph = 0.17, tiers = 5;
+      lShadow(g, depX + 0.5, lenY + 0.5);
+      lRoundBox(g, 0, 0, ph * 0.5, depX, lenY, ph, 0.02, MAT.matteBlack);
+      lBox(g, -depX * 0.5 - 0.008, 0, ph * 0.52, 0.012, 0.72, 0.13, MAT.islandBadge, 0, false);
+      const inL = lenY - 0.10, inD = depX - 0.10;
+      const th = (h - ph - 0.12) / tiers, sd = inD / (tiers + 0.4);
+      for (let t = 0; t < tiers; t++) {
+        const zt = ph + (t + 1) * th;
+        const xf = -inD * 0.5 + t * sd;
+        const wStep = inD * 0.5 - xf;
+        lBox(g, xf + wStep * 0.5, 0, ph + t * th + th * 0.5, wStep, inL, th, MAT.lightOak);
+        lBox(g, xf + 0.012, 0, zt + 0.008, 0.018, inL - 0.04, 0.015, MAT.ledGold, 0, false);
+        for (let s = 0; s < 14; s++) {
+          const sy = -inL * 0.46 + s * (inL * 0.92 / 13);
+          lBox(g, xf + sd * 0.48, sy, zt + 0.072, 0.016, 0.09, 0.135, cardMats[(s + t) % 4], 0, false);
+          lBox(g, xf + sd * 0.47, sy, zt + 0.125, 0.018, 0.082, 0.024, MAT.white, 0, false);
+        }
+      }
+      const gh = h - ph, gz = ph + gh * 0.5;
+      lBox(g, 0, 0, h, depX, lenY, 0.012, MAT.glass, 0, false);
+      lBox(g, -depX * 0.5, 0, gz, 0.012, lenY, gh, MAT.glass, 0, false);
+      lBox(g, depX * 0.5, 0, gz, 0.012, lenY, gh, MAT.glass, 0, false);
+      lBox(g, 0, -lenY * 0.5, gz, depX, 0.012, gh, MAT.glass, 0, false);
+      lBox(g, 0, lenY * 0.5, gz, depX, 0.012, gh, MAT.glass, 0, false);
+      [-1, 1].forEach((sx) => [-1, 1].forEach((sy) => lBox(g, sx * depX * 0.5, sy * lenY * 0.5, h - 0.01, 0.04, 0.04, 0.04, MAT.chrome, 0, false)));
+    } else if (type === "oak_counter") {
+      const w = 1.56, d = 0.64, h = 0.94, kh = 0.22;
+      lShadow(g, w + 0.35, d + 0.35);
+      lRoundBox(g, 0, 0, kh * 0.5, w, d, kh, 0.015, MAT.lightOak);
+      lBox(g, -w * 0.5 + 0.025, 0, h * 0.5, 0.05, d, h, MAT.lightOak);
+      lBox(g, w * 0.5 - 0.025, 0, h * 0.5, 0.05, d, h, MAT.lightOak);
+      lBox(g, 0, d * 0.14, kh + (h - kh) * 0.48, w - 0.12, d * 0.52, (h - kh) * 0.88, MAT.matteBlack);
+      lBox(g, 0, -d * 0.5 + 0.015, kh + 0.018, w - 0.08, 0.03, 0.036, MAT.matteBlack);
+      lBox(g, 0, -d * 0.5 + 0.015, h - 0.018, w - 0.08, 0.03, 0.036, MAT.matteBlack);
+      lBox(g, 0, 0, h - 0.008, w - 0.06, d - 0.02, 0.014, MAT.glass, 0, false);
+      lBox(g, 0, -d * 0.5 + 0.012, kh + (h - kh) * 0.5, w - 0.09, 0.012, h - kh - 0.05, MAT.glass, 0, false);
+      lBox(g, 0, -d * 0.42, h - 0.035, w - 0.14, 0.022, 0.018, MAT.ledWarm, 0, false);
+      for (let i = 0; i < 7; i++) lBox(g, -w * 0.40 + i * (w * 0.80 / 6), -d * 0.28, kh + 0.065, 0.09, 0.02, 0.12, cardMats[i % 4], 0, false);
+    } else if (type === "card_case") {
+      lShadow(g, 0.96, 0.72);
+      lBox(g, 0, 0, 1.02, 0.72, 0.44, 2.04, MAT.matteBlack);
+      lBox(g, 0, 0.21, 1.06, 0.64, 0.02, 1.82, MAT.cardCasePhoto, 0, false);
+      lBox(g, 0, 0.23, 1.14, 0.66, 0.015, 1.66, MAT.glass, 0, false);
+      lBox(g, 0, 0.18, 1.96, 0.60, 0.03, 0.03, MAT.ledCool, 0, false);
+    } else if (type === "led_console") {
+      // Blueprint $182/$199 modern LED collectible display console!
+      lShadow(g, 1.75, 0.68);
+      lRoundBox(g, 0, 0, 0.08, 1.50, 0.46, 0.16, 0.015, MAT.white);
+      lBox(g, 0, 0, 0.86, 1.50, 0.46, 0.04, MAT.white);
+      lBox(g, -0.73, 0, 0.47, 0.04, 0.46, 0.76, MAT.white);
+      lBox(g, 0.73, 0, 0.47, 0.04, 0.46, 0.76, MAT.white);
+      lBox(g, 0, 0.21, 0.47, 1.44, 0.03, 0.74, MAT.white);
+      lBox(g, 0, -0.22, 0.47, 1.44, 0.015, 0.72, MAT.glass, 0, false);
+      lBox(g, 0, 0, 0.47, 1.44, 0.40, 0.015, MAT.glass, 0, false);
+      lBox(g, 0, -0.16, 0.82, 1.40, 0.025, 0.02, MAT.ledCool, 0, false);
+      for (let i = 0; i < 6; i++) lBox(g, -0.56 + i * 0.22, 0, 0.27, 0.11, 0.11, 0.18, cardMats[i % 4], 0, false);
+      for (let i = 0; i < 6; i++) lBox(g, -0.56 + i * 0.22, 0, 0.58, 0.11, 0.11, 0.18, cardMats[(i + 2) % 4], 0, false);
+    } else if (type === "tourn_table") {
+      const tw = 1.84, td = 0.78, th = 0.75;
+      lShadow(g, tw + 0.55, td + 0.95);
+      lRoundBox(g, 0, 0, th, tw, td, 0.045, 0.02, MAT.warmWood);
+      [-tw * 0.45, tw * 0.45].forEach((sx) => [-td * 0.43, td * 0.43].forEach((sy) => lBox(g, sx, sy, th * 0.5, 0.04, 0.04, th, MAT.matteBlack, 0, false)));
+      [-td * 0.5 - 0.26, td * 0.5 + 0.26].forEach((sy, si) => {
+        const bo = si === 0 ? -0.18 : 0.18;
+        [-0.58, 0, 0.58].forEach((sx) => {
+          lRoundBox(g, sx, sy, 0.45, 0.42, 0.40, 0.065, 0.03, MAT.leather);
+          lRoundBox(g, sx, sy + bo, 0.73, 0.40, 0.065, 0.34, 0.03, MAT.leather);
+          [-0.16, 0.16].forEach((lx) => [-0.15, 0.15].forEach((ly) => lCyl(g, sx + lx, sy + ly, 0.22, 0.013, 0.44, MAT.matteBlack)));
+        });
+      });
+    } else if (type === "chrome_sofa") {
+      lShadow(g, 1.95, 1.10);
+      lRoundBox(g, -0.37, 0.04, 0.30, 0.72, 0.70, 0.24, 0.05, MAT.leather);
+      lRoundBox(g, 0.37, 0.04, 0.30, 0.72, 0.70, 0.24, 0.05, MAT.leather);
+      lRoundBox(g, 0, -0.32, 0.58, 1.50, 0.19, 0.52, 0.05, MAT.leather);
+      lRoundBox(g, -0.73, 0, 0.47, 0.14, 0.76, 0.44, 0.04, MAT.leather);
+      lRoundBox(g, 0.73, 0, 0.47, 0.14, 0.76, 0.44, 0.04, MAT.leather);
+      [-0.81, 0.81].forEach((rx) => {
+        lBox(g, rx, 0, 0.70, 0.024, 0.78, 0.024, MAT.chrome, 0, false);
+        lBox(g, rx, 0, 0.14, 0.024, 0.78, 0.024, MAT.chrome, 0, false);
+        lBox(g, rx, 0.38, 0.42, 0.024, 0.024, 0.58, MAT.chrome, 0, false);
+        lBox(g, rx, -0.38, 0.42, 0.024, 0.024, 0.58, MAT.chrome, 0, false);
+      });
+    } else if (type === "chrome_armchair") {
+      lShadow(g, 1.15, 1.15);
+      lRoundBox(g, 0.04, 0, 0.30, 0.74, 0.76, 0.24, 0.05, MAT.leather);
+      lRoundBox(g, -0.32, 0, 0.58, 0.19, 0.80, 0.52, 0.05, MAT.leather);
+      lRoundBox(g, 0, -0.39, 0.47, 0.80, 0.13, 0.44, 0.04, MAT.leather);
+      lRoundBox(g, 0, 0.39, 0.47, 0.80, 0.13, 0.44, 0.04, MAT.leather);
+      [-0.46, 0.46].forEach((ry) => {
+        lBox(g, 0, ry, 0.70, 0.84, 0.024, 0.024, MAT.chrome, 0, false);
+        lBox(g, 0, ry, 0.14, 0.84, 0.024, 0.024, MAT.chrome, 0, false);
+        lBox(g, 0.41, ry, 0.42, 0.024, 0.024, 0.58, MAT.chrome, 0, false);
+      });
+    } else if (type === "coffee_table") {
+      lShadow(g, 1.12, 1.12);
+      lBox(g, 0, 0, 0.44, 0.86, 0.86, 0.025, MAT.glass, 0, false);
+      [-0.41, 0.41].forEach((sx) => [-0.41, 0.41].forEach((sy) => lBox(g, sx, sy, 0.22, 0.028, 0.028, 0.44, MAT.matteBlack, 0, false)));
+      lBox(g, 0, -0.41, 0.43, 0.84, 0.028, 0.028, MAT.matteBlack, 0, false);
+      lBox(g, 0, 0.41, 0.43, 0.84, 0.028, 0.028, MAT.matteBlack, 0, false);
+      lBox(g, -0.41, 0, 0.43, 0.028, 0.84, 0.028, MAT.matteBlack, 0, false);
+      lBox(g, 0.41, 0, 0.43, 0.028, 0.84, 0.028, MAT.matteBlack, 0, false);
+    } else if (type === "ottoman") {
+      lShadow(g, 0.58, 0.58);
+      lCyl(g, 0, 0, 0.22, 0.20, 0.37, MAT.leather);
+      lCyl(g, 0, 0, 0.04, 0.206, 0.075, MAT.gold);
+    } else if (type === "marble_desk") {
+      lShadow(g, 2.7, 1.25);
+      lRoundBox(g, 0, 0, 0.48, 2.25, 0.66, 0.96, 0.015, MAT.marbleDark);
+      lRoundBox(g, 0.97, -0.40, 0.46, 0.48, 0.62, 0.92, 0.015, MAT.marbleDark);
+      lBox(g, 0.40, 0.03, 1.10, 0.28, 0.04, 0.22, MAT.white, 0, false);
+      lBox(g, -0.35, 0.01, 0.97, 0.64, 0.36, 0.01, MAT.cardC, 0, false);
+    } else if (type === "vending") {
+      lShadow(g, 1.15, 1.30);
+      lRoundBox(g, 0, 0, 1.02, 0.80, 1.00, 2.04, 0.025, MAT.matteBlack);
+      lBox(g, -0.41, 0, 1.18, 0.03, 0.76, 1.26, MAT.glass, 0, false);
+      lBox(g, -0.41, 0, 1.92, 0.04, 0.84, 0.16, MAT.shanksRed, 0, false);
+      lBox(g, -0.37, 0, 1.75, 0.03, 0.72, 0.03, MAT.ledCool, 0, false);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) lBox(g, -0.25, -0.26 + c * 0.17, 0.72 + r * 0.28, 0.12, 0.11, 0.16, cardMats[(r + c) % 4], 0, false);
+    } else if (type === "microwave_bar") {
+      lShadow(g, 1.0, 1.75);
+      lBox(g, 0, 0, 0.45, 0.64, 1.38, 0.90, MAT.matteBlack);
+      lRoundBox(g, 0, 0, 0.92, 0.68, 1.42, 0.045, 0.015, MAT.lightOak);
+      lRoundBox(g, 0.02, -0.26, 1.12, 0.42, 0.54, 0.34, 0.02, MAT.chrome);
+      lBox(g, -0.20, -0.26, 1.12, 0.02, 0.36, 0.26, MAT.matteBlack, 0, false);
+      lCyl(g, 0.04, 0.32, 1.08, 0.11, 0.26, MAT.matteBlack);
+    } else if (type === "rip_n_ship") {
+      lShadow(g, 1.65, 2.20);
+      lRoundBox(g, 0, 0, 0.76, 0.84, 1.85, 0.045, 0.02, MAT.lightOak);
+      lBox(g, 0, -0.82, 0.38, 0.76, 0.06, 0.76, MAT.matteBlack);
+      lBox(g, 0, 0.82, 0.38, 0.76, 0.06, 0.76, MAT.matteBlack);
+      lBox(g, 0, 0, 0.79, 0.52, 0.96, 0.01, MAT.cardC, 0, false);
+      lCyl(g, 0.32, -0.65, 1.42, 0.02, 1.32, MAT.matteBlack);
+      lCyl(g, 0.32, 0.65, 1.42, 0.02, 1.32, MAT.matteBlack);
+      lBox(g, 0.06, 0, 2.05, 0.04, 1.36, 0.04, MAT.matteBlack);
+      lBox(g, 0, 0, 1.98, 0.12, 0.14, 0.10, MAT.matteBlack);
+      lCyl(g, 0.34, 0, 1.62, 0.22, 0.04, MAT.ledCool, 0, Math.PI * 0.5);
+      lBox(g, 0.24, -0.42, 1.08, 0.04, 0.54, 0.34, MAT.screen, 0, false);
+      lBox(g, 0.24, 0.42, 1.08, 0.04, 0.54, 0.34, MAT.screen, 0, false);
+      // Ergonomic racing gaming chair
+      lCyl(g, -0.68, 0, 0.22, 0.03, 0.40, MAT.chrome);
+      lCyl(g, -0.68, 0, 0.04, 0.30, 0.05, MAT.matteBlack);
+      lRoundBox(g, -0.68, 0, 0.46, 0.50, 0.50, 0.08, 0.04, MAT.leather);
+      lRoundBox(g, -0.90, 0, 0.92, 0.10, 0.46, 0.84, 0.04, MAT.shanksRed);
+    } else if (type === "podcast_set") {
+      lShadow(g, 2.1, 2.1);
+      lCyl(g, 0, 0, 0.75, 0.66, 0.05, MAT.warmWood);
+      lCyl(g, 0, 0, 0.37, 0.15, 0.72, MAT.matteBlack);
+      lCyl(g, 0, 0, 0.03, 0.38, 0.05, MAT.matteBlack);
+      for (let i = 0; i < 3; i++) {
+        const a = (30 + i * 120) * Math.PI / 180;
+        const mx = Math.cos(a) * 0.42, my = Math.sin(a) * 0.42;
+        const cx = Math.cos(a) * 0.96, cy = Math.sin(a) * 0.96;
+        lCyl(g, mx, my, 0.96, 0.014, 0.42, MAT.matteBlack);
+        lSph(g, mx - Math.cos(a) * 0.08, my - Math.sin(a) * 0.08, 1.15, 0.045, MAT.matteBlack);
+        lCyl(g, cx, cy, 0.22, 0.025, 0.42, MAT.chrome);
+        lRoundBox(g, cx, cy, 0.46, 0.44, 0.44, 0.07, 0.03, MAT.leather);
+        lBox(g, cx + Math.cos(a) * 0.18, cy + Math.sin(a) * 0.18, 0.76, 0.07, 0.42, 0.48, MAT.leather, a);
+      }
+    } else if (type === "office_desk") {
+      lShadow(g, 1.8, 2.2);
+      lRoundBox(g, 0, 0, 0.75, 0.76, 1.60, 0.045, 0.015, MAT.warmWood);
+      lRoundBox(g, 0.35, -0.85, 0.75, 0.80, 0.62, 0.045, 0.015, MAT.warmWood);
+      lBox(g, 0.12, 0.52, 0.36, 0.50, 0.46, 0.70, MAT.matteBlack);
+      lBox(g, 0.18, -0.25, 1.06, 0.04, 0.52, 0.32, MAT.screen, 0, false);
+      lBox(g, 0.18, 0.30, 1.06, 0.04, 0.52, 0.32, MAT.screen, 0, false);
+      lCyl(g, -0.58, 0, 0.22, 0.028, 0.42, MAT.chrome);
+      lRoundBox(g, -0.58, 0, 0.46, 0.48, 0.48, 0.07, 0.03, MAT.leather);
+      lRoundBox(g, -0.80, 0, 0.84, 0.08, 0.46, 0.68, 0.03, MAT.leather);
+    } else if (type === "stock_rack") {
+      lShadow(g, 0.88, 1.62);
+      [-0.29, 0.29].forEach((px) => [-0.66, 0.66].forEach((py) => lBox(g, px, py, 1.12, 0.04, 0.04, 2.24, MAT.matteBlack, 0, false)));
       for (let lvl = 0; lvl < 4; lvl++) {
         const lz = 0.16 + lvl * 0.58;
-        addBox(rx, ry, lz, 0.62, 1.38, 0.03, MAT.matteBlack, scene, 0, false);
-        [-0.36, 0, 0.36].forEach((dy) => {
-          addBox(rx, ry + dy, lz + 0.21, 0.44, 0.30, 0.36, MAT.cardboard);
-        });
+        lBox(g, 0, 0, lz, 0.62, 1.38, 0.03, MAT.matteBlack, 0, false);
+        [-0.36, 0, 0.36].forEach((dy) => lBox(g, 0, dy, lz + 0.21, 0.44, 0.30, 0.36, MAT.cardboard));
       }
+    } else if (type === "plant") {
+      // Realistic ceramic pot + lush multi-leaf indoor fiddle-leaf/monstera plant!
+      lShadow(g, 0.62, 0.62);
+      lCyl(g, 0, 0, 0.22, 0.18, 0.42, MAT.ceramicPot);
+      lCyl(g, 0, 0, 0.42, 0.16, 0.04, MAT.wallBlack);
+      lCyl(g, 0, 0, 0.85, 0.022, 0.90, MAT.warmWood);
+      for (let i = 0; i < 11; i++) {
+        const a = i * 2.15, h = 0.62 + i * 0.085, dist = 0.16 + (i % 3) * 0.06;
+        lSph(g, Math.cos(a) * dist, Math.sin(a) * dist, h, 0.14, MAT.plantLeaf, 1.2, 0.85, 0.22);
+      }
+    } else if (type === "shoji") {
+      lShadow(g, 0.72, 0.26);
+      lBox(g, 0, 0, 0.90, 0.62, 0.05, 1.80, MAT.shoji);
+    } else if (type === "shanks") {
+      lShadow(g, 1.12, 1.12);
+      lCyl(g, 0, 0, 0.02, 0.44, 0.04, MAT.warmWood);
+      lCyl(g, -0.12, 0, 0.44, 0.08, 0.78, MAT.matteBlack);
+      lCyl(g, 0.12, 0, 0.44, 0.08, 0.78, MAT.matteBlack);
+      lRoundBox(g, 0, 0, 1.08, 0.40, 0.24, 0.54, 0.05, MAT.white);
+      lBox(g, 0, 0, 0.84, 0.42, 0.26, 0.10, MAT.shanksRed);
+      lRoundBox(g, 0.10, 0, 0.94, 0.50, 0.26, 1.02, 0.06, MAT.matteBlack);
+      lSph(g, 0, 0, 1.48, 0.135, MAT.skin);
+      lSph(g, 0.02, 0, 1.54, 0.145, MAT.shanksRed, 1.05, 1.05, 0.86);
+      lBox(g, -0.25, 0, 1.24, 0.46, 0.09, 0.09, MAT.white);
+      lCyl(g, -0.50, 0, 1.26, 0.22, 0.025, MAT.straw);
+      lCyl(g, -0.50, 0, 1.32, 0.12, 0.11, MAT.straw);
+      lCyl(g, -0.50, 0, 1.285, 0.124, 0.032, MAT.shanksRed);
     }
+    return g;
+  }
+
+  // Default True-to-Size 777 Store Furniture Layout
+  const DEFAULT_LAYOUT = [
+    // Lobby
+    { type: "oak_counter",     x: recCX - 0.80, y: yFrontEnd - 1.75, rot: 0 },
+    { type: "oak_counter",     x: recCX + 0.80, y: yFrontEnd - 1.75, rot: 0 },
+    { type: "slab_island",     x: xLobbyEast - 1.85, y: 3.05, rot: 0 },
+    { type: "shanks",          x: 35.8 * FT, y: yFrontEnd - 0.88, rot: 0 },
+    { type: "plant",           x: xLobbyEast - 0.55, y: 0.95, rot: 0 },
+    { type: "plant",           x: xDiv + 0.55, y: yFrontEnd - 0.55, rot: 0 },
+    { type: "card_case",       x: 16.2 * FT, y: 0.34, rot: 0 },
+    { type: "card_case",       x: 19.2 * FT, y: 0.34, rot: 0 },
+    { type: "card_case",       x: 22.2 * FT, y: 0.34, rot: 0 },
+    { type: "card_case",       x: 35.8 * FT, y: 0.34, rot: 0 },
+    { type: "card_case",       x: 38.8 * FT, y: 0.34, rot: 0 },
+    { type: "card_case",       x: 41.8 * FT, y: 0.34, rot: 0 },
+    { type: "shoji",           x: 24.8 * FT, y: 0.58, rot: 0.18 },
+    { type: "shoji",           x: 33.2 * FT, y: 0.58, rot: -0.18 },
+    // Lounge
+    { type: "marble_desk",     x: 2.15, y: 1.65, rot: 0 },
+    { type: "chrome_sofa",     x: 2.15, y: 2.52, rot: 0 },
+    { type: "chrome_armchair", x: 0.62, y: 3.65, rot: 0 },
+    { type: "coffee_table",    x: 1.95, y: 3.65, rot: 0 },
+    { type: "ottoman",         x: 2.82, y: 3.55, rot: 0 },
+    { type: "ottoman",         x: 3.08, y: 3.98, rot: 0 },
+    { type: "ottoman",         x: 2.62, y: 4.10, rot: 0 },
+    // Tournament Hall (6 crosswise tables + East chrome leather sofa)
+    { type: "tourn_table",     x: 1.38, y: 6.20, rot: 0 },
+    { type: "tourn_table",     x: 1.38, y: 8.12, rot: 0 },
+    { type: "tourn_table",     x: 1.38, y: 10.04, rot: 0 },
+    { type: "tourn_table",     x: 1.38, y: 11.96, rot: 0 },
+    { type: "tourn_table",     x: 1.38, y: 13.88, rot: 0 },
+    { type: "tourn_table",     x: 1.38, y: 15.80, rot: 0 },
+    { type: "chrome_sofa",     x: xDiv - 0.52, y: 12.15, rot: -Math.PI * 0.5 },
+    // Backroom Front (north of fixed BR)
+    { type: "vending",         x: xBackEast - 0.44, y: CFG.brY1 + 0.75, rot: 0 },
+    { type: "vending",         x: xBackEast - 0.44, y: CFG.brY1 + 1.88, rot: 0 },
+    { type: "microwave_bar",   x: xBackEast - 0.36, y: yPartition - 0.92, rot: 0 },
+    { type: "rip_n_ship",      x: xDiv + 1.30, y: yPartition - 1.45, rot: 0 },
+    // Backroom Back
+    { type: "podcast_set",     x: xDiv + 1.15, y: yPartition + 1.45, rot: 0 },
+    { type: "office_desk",     x: xBackEast - 0.95, y: yPartition + 1.40, rot: 0 },
+    { type: "stock_rack",      x: xDiv + 0.42, y: yPartition + 3.55, rot: 0 },
+    { type: "stock_rack",      x: xDiv + 0.42, y: yPartition + 5.03, rot: 0 },
+    { type: "stock_rack",      x: xBackEast - 0.42, y: yPartition + 3.55, rot: 0 },
+    { type: "stock_rack",      x: xBackEast - 0.42, y: yPartition + 5.03, rot: 0 },
+  ];
+
+  let furnitureItems = [];
+  let nextFurnId = 1;
+  let selectedItem = null;
+  let editMode = false;
+  let snapOn = true;
+
+  // Glowing Emerald Selection Ring on Floor
+  const selRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.88, 1.0, 48),
+    new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false })
+  );
+  selRing.rotation.x = -Math.PI * 0.5;
+  selRing.visible = false;
+  scene.add(selRing);
+
+  function spawnFurniture(type, bx, by, rot = 0) {
+    const meta = CATALOG.find((c) => c.type === type) || CATALOG[0];
+    const group = buildFurnitureMesh(type);
+    group.position.copy(bp(bx, by, 0));
+    group.rotation.y = rot;
+    const item = { id: nextFurnId++, type, name: meta.name, radius: meta.radius, group };
+    group.userData.furnItem = item;
+    group.traverse((child) => { child.userData.furnItem = item; });
+    furnitureGroup.add(group);
+    furnitureItems.push(item);
+    renderer.shadowMap.needsUpdate = true;
+    return item;
+  }
+
+  function loadLayout(list) {
+    furnitureItems.forEach((it) => furnitureGroup.remove(it.group));
+    furnitureItems = [];
+    selectItem(null);
+    list.forEach((d) => spawnFurniture(d.type, d.x, d.y, d.rot || 0));
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  function exportLayout() {
+    return furnitureItems.map((it) => ({
+      type: it.type,
+      x: Number(it.group.position.x.toFixed(3)),
+      y: Number((-it.group.position.z).toFixed(3)),
+      rot: Number(it.group.rotation.y.toFixed(4)),
+    }));
+  }
+
+  function saveLayoutToStorage(silent = false) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(exportLayout()));
+      if (!silent) showToast("Layout saved to this browser!");
+    } catch (e) {}
+  }
+
+  // Load saved custom layout if present, otherwise default 777 layout
+  (function initFurniture() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) { loadLayout(parsed); return; }
+      }
+    } catch (e) {}
+    loadLayout(DEFAULT_LAYOUT);
+  })();
+
+  // Populate "+ Add Furniture" Catalog Drawer
+  const catalogGrid = document.getElementById("catalog-grid");
+  CATALOG.forEach((cat) => {
+    const b = document.createElement("button");
+    b.className = "cat-item";
+    b.innerHTML = "+ " + cat.name + "<small>" + cat.sub + "</small>";
+    b.addEventListener("click", () => {
+      // Spawn cleanly near current camera look target inside store bounds!
+      const sx = Math.max(0.5, Math.min(CFG.xLobbyEast - 0.5, camState.target.x));
+      const sy = Math.max(0.5, Math.min(CFG.yBack - 0.5, -camState.target.z));
+      const item = spawnFurniture(cat.type, sx, sy, 0);
+      selectItem(item);
+      saveLayoutToStorage(true);
+      showToast("Added " + cat.name + " — drag to position!");
+    });
+    catalogGrid.appendChild(b);
   });
 
+  function updateSelUI() {
+    const bar = document.getElementById("sel-bar");
+    const help = document.getElementById("help-pill");
+    if (!selectedItem || !editMode) {
+      bar.classList.remove("open");
+      help.classList.remove("hide-for-sel");
+      selRing.visible = false;
+      return;
+    }
+    bar.classList.add("open");
+    help.classList.add("hide-for-sel");
+    document.getElementById("sel-name").textContent = selectedItem.name;
+    const xFt = (selectedItem.group.position.x / FT).toFixed(1);
+    const yFt = ((-selectedItem.group.position.z) / FT).toFixed(1);
+    document.getElementById("sel-coords").textContent = xFt + " ft, " + yFt + " ft";
+    selRing.visible = true;
+    selRing.position.set(selectedItem.group.position.x, 0.018, selectedItem.group.position.z);
+    selRing.scale.setScalar(selectedItem.radius);
+  }
+
+  function selectItem(item) {
+    selectedItem = item;
+    updateSelUI();
+  }
+
+  function setEditMode(val) {
+    editMode = val;
+    document.getElementById("btn-design").textContent = "Edit Furniture: " + (editMode ? "ON" : "OFF");
+    document.getElementById("btn-design").classList.toggle("active", editMode);
+    document.getElementById("btn-design-m").classList.toggle("active", editMode);
+    document.getElementById("design-drawer").classList.toggle("open", editMode);
+    if (!editMode) selectItem(null);
+    else showToast("Edit Mode ON — tap any furniture to move, rotate, or add!");
+  }
+
+  document.getElementById("btn-design").addEventListener("click", () => setEditMode(!editMode));
+  document.getElementById("btn-design-m").addEventListener("click", () => setEditMode(!editMode));
+  document.getElementById("btn-snap").addEventListener("click", () => {
+    snapOn = !snapOn;
+    const b = document.getElementById("btn-snap");
+    b.textContent = "Snap 6 in: " + (snapOn ? "ON" : "OFF");
+    b.classList.toggle("active", snapOn);
+  });
+  document.getElementById("btn-save-layout").addEventListener("click", () => saveLayoutToStorage(false));
+  document.getElementById("btn-reset-layout").addEventListener("click", () => {
+    localStorage.removeItem(STORAGE_KEY);
+    loadLayout(DEFAULT_LAYOUT);
+    showToast("Reset to default 777 Card Factory layout!");
+  });
+
+  function rotateSelected(deg) {
+    if (!selectedItem) return;
+    selectedItem.group.rotation.y += deg * Math.PI / 180;
+    renderer.shadowMap.needsUpdate = true;
+    saveLayoutToStorage(true);
+  }
+  document.getElementById("btn-rot-l").addEventListener("click", () => rotateSelected(-45));
+  document.getElementById("btn-rot-r").addEventListener("click", () => rotateSelected(45));
+  document.getElementById("btn-rot-15").addEventListener("click", () => rotateSelected(15));
+  document.getElementById("btn-dup").addEventListener("click", () => {
+    if (!selectedItem) return;
+    const bx = selectedItem.group.position.x + 0.65;
+    const by = -selectedItem.group.position.z + 0.65;
+    const copy = spawnFurniture(selectedItem.type, bx, by, selectedItem.group.rotation.y);
+    selectItem(copy);
+    saveLayoutToStorage(true);
+    showToast("Duplicated " + copy.name);
+  });
+  document.getElementById("btn-del").addEventListener("click", () => {
+    if (!selectedItem) return;
+    const name = selectedItem.name;
+    furnitureGroup.remove(selectedItem.group);
+    furnitureItems = furnitureItems.filter((it) => it.id !== selectedItem.id);
+    selectItem(null);
+    renderer.shadowMap.needsUpdate = true;
+    saveLayoutToStorage(true);
+    showToast("Removed " + name);
+  });
+  document.getElementById("btn-desel").addEventListener("click", () => selectItem(null));
+
   // =========================================================================
-  // 11. FLOATING ROOM LABELS
+  // 9. ROOM LABELS
   // =========================================================================
   const labelLayer = document.getElementById("label-layer");
   [
@@ -1271,7 +1557,7 @@ function initApp() {
   });
 
   // =========================================================================
-  // 12. CAMERA PRESETS, SMOOTH ORBIT/MULTI-TOUCH CONTROLS & MOODS
+  // 10. CAMERAS, MOODS, GALLERY & RAYCAST FURNITURE DRAGGING
   // =========================================================================
   const CAMERAS = {
     "01_dollhouse":     { pos: bp(20.5, -7.2, 16.2), tgt: bp(6.6, 8.6, 0.8),   cutaway: true },
@@ -1295,16 +1581,12 @@ function initApp() {
     goalTarget: CAMERAS["01_dollhouse"].tgt.clone(),
     spherical: new THREE.Spherical(),
     goalSpherical: new THREE.Spherical(),
-    animating: false,
   };
   function syncFromPos(pos, tgt) {
-    camState.target.copy(tgt);
-    camState.goalTarget.copy(tgt);
-    const off = pos.clone().sub(tgt);
-    camState.spherical.setFromVector3(off);
+    camState.target.copy(tgt); camState.goalTarget.copy(tgt);
+    camState.spherical.setFromVector3(pos.clone().sub(tgt));
     camState.goalSpherical.copy(camState.spherical);
-    camera.position.copy(pos);
-    camera.lookAt(tgt);
+    camera.position.copy(pos); camera.lookAt(tgt);
   }
   syncFromPos(CAMERAS["01_dollhouse"].pos, CAMERAS["01_dollhouse"].tgt);
 
@@ -1313,7 +1595,6 @@ function initApp() {
     ceilingGroup.visible = !cutawayOn;
     document.getElementById("btn-cutaway").textContent = "Ceiling Cutaway: " + (cutawayOn ? "ON" : "OFF");
     document.getElementById("btn-cutaway").classList.toggle("active", cutawayOn);
-    document.getElementById("btn-cutaway-m").classList.toggle("active", cutawayOn);
     renderer.shadowMap.needsUpdate = true;
   }
 
@@ -1323,47 +1604,41 @@ function initApp() {
     setCutaway(spec.cutaway);
     camState.goalTarget.copy(spec.tgt);
     camState.goalSpherical.setFromVector3(spec.pos.clone().sub(spec.tgt));
-    camState.animating = true;
     document.querySelectorAll("#camera-dock .btn").forEach((b) => b.classList.toggle("active", b.dataset.cam === key));
   }
 
   function setMood(mood) {
     if (mood === "bright") {
-      scene.background.setHex(0x1e293b);
-      scene.fog.color.setHex(0x1e293b);
-      hemiLight.intensity = 1.25;
-      dirLight.intensity = 1.85;
-      dirLight.color.setHex(0xffffff);
+      scene.background.setHex(0x1e293b); scene.fog.color.setHex(0x1e293b);
+      hemiLight.intensity = 1.25; dirLight.intensity = 1.9; dirLight.color.setHex(0xffffff);
       interiorLights.forEach((l) => l.light.intensity = l.base * 1.15);
-      renderer.toneMappingExposure = 1.18;
+      renderer.toneMappingExposure = 1.20;
     } else if (mood === "neon") {
-      scene.background.setHex(0x060913);
-      scene.fog.color.setHex(0x060913);
-      hemiLight.intensity = 0.42;
-      dirLight.intensity = 0.48;
-      dirLight.color.setHex(0x7c93c3);
-      interiorLights.forEach((l) => l.light.intensity = l.base * 1.55);
-      renderer.toneMappingExposure = 1.05;
-    } else {
-      scene.background.setHex(0x0f172a);
-      scene.fog.color.setHex(0x162035);
-      hemiLight.intensity = 0.85;
-      dirLight.intensity = 1.35;
-      dirLight.color.setHex(0xffe6c4);
-      interiorLights.forEach((l) => l.light.intensity = l.base);
+      scene.background.setHex(0x050812); scene.fog.color.setHex(0x050812);
+      hemiLight.intensity = 0.42; dirLight.intensity = 0.48; dirLight.color.setHex(0x7c93c3);
+      interiorLights.forEach((l) => l.light.intensity = l.base * 1.6);
       renderer.toneMappingExposure = 1.08;
+    } else {
+      scene.background.setHex(0x0c1322); scene.fog.color.setHex(0x131c30);
+      hemiLight.intensity = 0.88; dirLight.intensity = 1.45; dirLight.color.setHex(0xffe8c8);
+      interiorLights.forEach((l) => l.light.intensity = l.base);
+      renderer.toneMappingExposure = 1.12;
     }
     renderer.shadowMap.needsUpdate = true;
     document.querySelectorAll("[data-mood]").forEach((b) => b.classList.toggle("active", b.dataset.mood === mood));
   }
 
-  // UI Bindings
   document.querySelectorAll("#camera-dock .btn").forEach((b) => b.addEventListener("click", () => flyTo(b.dataset.cam)));
   document.querySelectorAll("[data-mood]").forEach((b) => b.addEventListener("click", () => setMood(b.dataset.mood)));
   document.getElementById("btn-cutaway").addEventListener("click", () => setCutaway(!cutawayOn));
-  document.getElementById("btn-cutaway-m").addEventListener("click", () => setCutaway(!cutawayOn));
-  document.getElementById("btn-options-m").addEventListener("click", () => {
-    document.getElementById("options-panel").classList.toggle("open");
+  document.getElementById("btn-options-m").addEventListener("click", () => document.getElementById("options-panel").classList.toggle("open"));
+
+  const btnMirror = document.getElementById("btn-mirror");
+  btnMirror.addEventListener("click", () => {
+    floorMirrorOn = !floorMirrorOn;
+    mirrorGroup.visible = floorMirrorOn;
+    btnMirror.textContent = "Floor Mirror: " + (floorMirrorOn ? "ON" : "OFF");
+    btnMirror.classList.toggle("active", floorMirrorOn);
   });
 
   const btnLabels = document.getElementById("btn-labels");
@@ -1376,24 +1651,18 @@ function initApp() {
   btnLabels.addEventListener("click", () => { labelsOn = !labelsOn; syncLabelsBtn(); });
 
   document.getElementById("btn-shot").addEventListener("click", () => {
-    renderer.render(scene, camera);
+    renderFrame();
     const a = document.createElement("a");
     a.download = "777-card-factory-3d.png";
     a.href = renderer.domElement.toDataURL("image/png");
     a.click();
   });
 
-  document.getElementById("btn-zoom-in").addEventListener("click", () => {
-    camState.animating = false;
-    camState.goalSpherical.radius = Math.max(1.2, camState.goalSpherical.radius * 0.78);
-  });
-  document.getElementById("btn-zoom-out").addEventListener("click", () => {
-    camState.animating = false;
-    camState.goalSpherical.radius = Math.min(45, camState.goalSpherical.radius * 1.28);
-  });
+  document.getElementById("btn-zoom-in").addEventListener("click", () => { camState.goalSpherical.radius = Math.max(1.2, camState.goalSpherical.radius * 0.78); });
+  document.getElementById("btn-zoom-out").addEventListener("click", () => { camState.goalSpherical.radius = Math.min(45, camState.goalSpherical.radius * 1.28); });
   document.getElementById("btn-reset").addEventListener("click", () => flyTo("01_dollhouse"));
 
-  // Photorealistic Concept Renders Gallery Modal
+  // Photorealistic Renders Gallery Modal
   const RENDERS = [
     { src: "renders/01_lobby_hero.jpg", label: "1. Lobby Hero", cap: "Updated 30×20 ft Lobby — new twin light-oak & glass Front Desk, 5-tier floating sealed-box shelves, golden 777 neon, Shanks, East LED Slab Wall & new 5-tier stepped gold-lit 777 Slab Island." },
     { src: "renders/04_lounge_tournament.jpg", label: "2. Lounge & Tournament", cap: "Updated 14×60 ft Lounge & Tournament Hall — Pokémon mural, relocated dark-marble secondary desk, chrome-frame leather seating, Oripa wall cabinet next to Backroom doorway, and 6 horizontal tournament tables." },
@@ -1405,10 +1674,8 @@ function initApp() {
   const galCap = document.getElementById("gal-caption");
   const galThumbs = document.getElementById("gal-thumbs");
   function selectRender(idx) {
-    const r = RENDERS[idx];
-    if (!r) return;
-    galMain.src = r.src;
-    galCap.textContent = r.cap;
+    const r = RENDERS[idx]; if (!r) return;
+    galMain.src = r.src; galCap.textContent = r.cap;
     galThumbs.querySelectorAll(".gal-thumb").forEach((el, i) => el.classList.toggle("active", i === idx));
   }
   RENDERS.forEach((r, idx) => {
@@ -1418,17 +1685,28 @@ function initApp() {
     el.addEventListener("click", () => selectRender(idx));
     galThumbs.appendChild(el);
   });
-  function openGallery() { galModal.classList.add("open"); }
-  function closeGallery() { galModal.classList.remove("open"); }
-  document.getElementById("btn-gallery").addEventListener("click", openGallery);
-  document.getElementById("btn-gallery-m").addEventListener("click", openGallery);
-  document.getElementById("btn-gal-close").addEventListener("click", closeGallery);
-  galModal.addEventListener("click", (e) => { if (e.target === galModal) closeGallery(); });
+  document.getElementById("btn-gallery").addEventListener("click", () => galModal.classList.add("open"));
+  document.getElementById("btn-gallery-m").addEventListener("click", () => galModal.classList.add("open"));
+  document.getElementById("btn-gal-close").addEventListener("click", () => galModal.classList.remove("open"));
+  galModal.addEventListener("click", (e) => { if (e.target === galModal) galModal.classList.remove("open"); });
 
-  // Multi-Touch & Pointer Orbit/Pinch/Pan
+  // Pointer Controls + Raycast Furniture Selection & Floor Dragging
   const dom = renderer.domElement;
   const pointers = new Map();
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const hitPt = new THREE.Vector3();
+  const dragOffset = new THREE.Vector3();
+  let draggingFurn = false;
   let lastPinchDist = 0, lastMid = null, dragBtn = 0;
+
+  function setRayFromEvent(e) {
+    const rect = dom.getBoundingClientRect();
+    ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+  }
 
   function panScreen(dx, dy) {
     const scale = camState.goalSpherical.radius * 0.0014;
@@ -1443,22 +1721,57 @@ function initApp() {
     dom.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragBtn = e.button;
-    camState.animating = false;
+    draggingFurn = false;
+
+    if (editMode && pointers.size === 1 && e.button === 0 && !e.shiftKey) {
+      setRayFromEvent(e);
+      const hits = raycaster.intersectObjects(furnitureGroup.children, true);
+      if (hits.length > 0 && hits[0].object.userData.furnItem) {
+        const item = hits[0].object.userData.furnItem;
+        selectItem(item);
+        if (raycaster.ray.intersectPlane(floorPlane, hitPt)) {
+          dragOffset.copy(item.group.position).sub(hitPt);
+          draggingFurn = true;
+          return;
+        }
+      }
+    }
+
     if (pointers.size === 2) {
+      draggingFurn = false;
       const pts = Array.from(pointers.values());
       lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       lastMid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
     }
   });
+
   dom.addEventListener("pointermove", (e) => {
     const prev = pointers.get(e.pointerId);
     if (!prev) return;
     const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
     prev.x = e.clientX; prev.y = e.clientY;
+
+    if (draggingFurn && selectedItem && pointers.size === 1) {
+      setRayFromEvent(e);
+      if (raycaster.ray.intersectPlane(floorPlane, hitPt)) {
+        let nx = hitPt.x + dragOffset.x;
+        let nz = hitPt.z + dragOffset.z;
+        if (snapOn) {
+          const step = 0.5 * FT; // 6-inch architectural snap
+          nx = Math.round(nx / step) * step;
+          nz = Math.round(nz / step) * step;
+        }
+        nx = Math.max(-1.0, Math.min(CFG.xLobbyEast + 1.0, nx));
+        nz = Math.max(-CFG.yBack - 1.0, Math.min(1.0, nz));
+        selectedItem.group.position.set(nx, 0, nz);
+        updateSelUI();
+      }
+      return;
+    }
+
     if (pointers.size === 1) {
-      if (dragBtn === 2 || e.shiftKey) {
-        panScreen(dx, dy);
-      } else {
+      if (dragBtn === 2 || e.shiftKey) panScreen(dx, dy);
+      else {
         camState.goalSpherical.theta -= dx * 0.0062;
         camState.goalSpherical.phi = Math.max(0.08, Math.min(Math.PI * 0.495, camState.goalSpherical.phi - dy * 0.0055));
       }
@@ -1466,14 +1779,18 @@ function initApp() {
       const pts = Array.from(pointers.values());
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       const mid = { x: (pts[0].x + pts[1].x) * 0.5, y: (pts[0].y + pts[1].y) * 0.5 };
-      if (lastPinchDist > 4) {
-        camState.goalSpherical.radius = Math.max(1.2, Math.min(45, camState.goalSpherical.radius * (lastPinchDist / dist)));
-      }
+      if (lastPinchDist > 4) camState.goalSpherical.radius = Math.max(1.2, Math.min(45, camState.goalSpherical.radius * (lastPinchDist / dist)));
       if (lastMid) panScreen(mid.x - lastMid.x, mid.y - lastMid.y);
       lastPinchDist = dist; lastMid = mid;
     }
   });
+
   function releasePtr(e) {
+    if (draggingFurn) {
+      draggingFurn = false;
+      renderer.shadowMap.needsUpdate = true;
+      saveLayoutToStorage(true);
+    }
     pointers.delete(e.pointerId);
     if (pointers.size < 2) { lastPinchDist = 0; lastMid = null; }
   }
@@ -1481,18 +1798,17 @@ function initApp() {
   dom.addEventListener("pointercancel", releasePtr);
   dom.addEventListener("wheel", (e) => {
     e.preventDefault();
-    camState.animating = false;
     camState.goalSpherical.radius = Math.max(1.2, Math.min(45, camState.goalSpherical.radius * (1 + e.deltaY * 0.001)));
   }, { passive: false });
 
-  // Keyboard WASD + H
+  // Keyboard shortcuts
   const keys = new Set();
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
-    if (k === "h") {
-      document.querySelectorAll(".hud").forEach((el) => el.classList.toggle("hidden"));
-      return;
-    }
+    if (k === "h") { document.querySelectorAll(".hud").forEach((el) => el.classList.toggle("hidden")); return; }
+    if (k === "e") { setEditMode(!editMode); return; }
+    if (k === "r" && selectedItem && editMode) { rotateSelected(45); return; }
+    if ((k === "delete" || k === "backspace") && selectedItem && editMode) { document.getElementById("btn-del").click(); return; }
     keys.add(k);
   });
   window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
@@ -1500,9 +1816,35 @@ function initApp() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    mirrorUniforms.uRes.value.set(window.innerWidth * renderer.getPixelRatio(), window.innerHeight * renderer.getPixelRatio());
   });
 
-  // Render Loop with Smooth Damping
+  // Render Function (Two-Pass Planar Mirror + Main Scene)
+  function renderFrame() {
+    if (floorMirrorOn && camera.position.y > 0.08) {
+      mirrorGroup.visible = false;
+      selRing.visible = false;
+      mirrorCam.fov = camera.fov;
+      mirrorCam.aspect = camera.aspect;
+      mirrorCam.near = camera.near;
+      mirrorCam.far = camera.far;
+      mirrorCam.updateProjectionMatrix();
+      mirrorCam.position.set(camera.position.x, -camera.position.y, camera.position.z);
+      mirrorCam.up.set(0, 1, 0);
+      mirrorCam.lookAt(camState.target.x, -camState.target.y, camState.target.z);
+
+      renderer.clippingPlanes = [floorClipPlane];
+      renderer.setRenderTarget(mirrorRT);
+      renderer.render(scene, mirrorCam);
+      renderer.setRenderTarget(null);
+      renderer.clippingPlanes = [];
+
+      mirrorGroup.visible = true;
+      if (selectedItem && editMode) selRing.visible = true;
+    }
+    renderer.render(scene, camera);
+  }
+
   const projVec = new THREE.Vector3();
   const clock = new THREE.Clock();
   function animate() {
@@ -1536,7 +1878,7 @@ function initApp() {
     if (labelsOn) {
       const vw = window.innerWidth, vh = window.innerHeight;
       const dist = camera.position.distanceTo(camState.target);
-      const hideClose = dist < 4.2;
+      const hideClose = dist < 4.2 || editMode;
       for (const item of labelAnchors) {
         projVec.copy(item.pos).project(camera);
         if (hideClose || projVec.z > 1 || projVec.x < -1.1 || projVec.x > 1.1 || projVec.y < -1.1 || projVec.y > 1.1) {
@@ -1549,7 +1891,7 @@ function initApp() {
       }
     }
 
-    renderer.render(scene, camera);
+    renderFrame();
   }
   animate();
 }
