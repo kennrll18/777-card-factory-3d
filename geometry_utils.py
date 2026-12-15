@@ -354,19 +354,19 @@ def add_tournament_table_set(
     mats: Dict[str, bpy.types.Material],
     coll: bpy.types.Collection,
 ) -> None:
-    """Wood-top, black steel-frame tournament table with 4 black padded chairs (2 per side along X)."""
-    tw, td, th = 0.82, 1.48, 0.75
+    """Horizontal (East-West) 6x2.5 ft wood-top tournament table with 6 black padded chairs (3 South + 3 North)."""
+    tw, td, th = 1.84, 0.78, 0.75
     add_box(f"{prefix}_Top", (cx, cy, th), (tw, td, 0.04), mats["warm_wood"], coll, bevel=0.005)
-    for sx in (-tw * 0.44, tw * 0.44):
-        for sy in (-td * 0.44, td * 0.44):
+    for sx in (-tw * 0.45, tw * 0.45):
+        for sy in (-td * 0.43, td * 0.43):
             add_box(f"{prefix}_Leg_{sx:.2f}_{sy:.2f}", (cx + sx, cy + sy, th * 0.5), (0.04, 0.04, th), mats["matte_black"], coll)
-    # 4 chairs (2 on West side, 2 on East side)
-    for side_idx, sx in enumerate((-tw * 0.5 - 0.26, tw * 0.5 + 0.26)):
+    # 6 chairs (3 on South side, 3 on North side, matching security cam photos #2 & #3!)
+    for side_idx, sy in enumerate((-td * 0.5 - 0.25, td * 0.5 + 0.25)):
         back_off = -0.18 if side_idx == 0 else 0.18
-        for c_idx, sy in enumerate((-0.36, 0.36)):
+        for c_idx, sx in enumerate((-0.58, 0.0, 0.58)):
             chx, chy = cx + sx, cy + sy
-            add_box(f"{prefix}_Seat_{side_idx}_{c_idx}", (chx, chy, 0.45), (0.40, 0.42, 0.06), mats["dark_leather"], coll, bevel=0.01)
-            add_box(f"{prefix}_Back_{side_idx}_{c_idx}", (chx + back_off, chy, 0.72), (0.06, 0.40, 0.34), mats["dark_leather"], coll, bevel=0.01)
+            add_box(f"{prefix}_Seat_{side_idx}_{c_idx}", (chx, chy, 0.45), (0.42, 0.40, 0.06), mats["dark_leather"], coll, bevel=0.01)
+            add_box(f"{prefix}_Back_{side_idx}_{c_idx}", (chx, chy + back_off, 0.72), (0.40, 0.06, 0.34), mats["dark_leather"], coll, bevel=0.01)
             for lx in (-0.16, 0.16):
                 for ly in (-0.16, 0.16):
                     add_box(f"{prefix}_CLeg_{side_idx}_{c_idx}_{lx:.2f}_{ly:.2f}", (chx + lx, chy + ly, 0.22), (0.025, 0.025, 0.44), mats["matte_black"], coll)

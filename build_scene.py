@@ -108,14 +108,14 @@ def build_cameras(cfg: StoreConfig) -> List[Tuple[str, bpy.types.Object, bool]]:
     y_back = cfg.y_back
 
     specs = [
-        ("01_dollhouse_overview", (x_le + 6.5, -6.0, 14.5), (x_div + 1.2, y_back * 0.48, 0.8), 28.0, True),
-        ("02_topdown_blueprint", (x_le * 0.5, y_back * 0.5, 25.0), (x_le * 0.5, y_back * 0.501, 0.0), 34.0, True),
-        ("03_exterior_storefront", ((x_div + x_le) * 0.5, -7.8, 1.75), ((x_div + x_le) * 0.5, 0.0, 2.05), 26.0, False),
-        ("04_lobby_hero_island_desk", (x_div + 0.85, 1.15, 1.55), (x_le - 1.45, y_fe - 2.10, 1.15), 20.0, False),
-        ("05_lobby_slab_island_closeup", (x_div + 1.85, 2.35, 1.38), (x_le - 1.15, 3.25, 0.92), 26.0, False),
-        ("06_lounge_relocated_desk", (0.55, 5.10, 1.85), (2.55, 1.55, 0.95), 20.0, False),
-        ("07_tournament_hall", (1.25, 5.45, 1.65), (2.25, 15.80, 1.15), 21.0, False),
-        ("08_backroom_vending_ripnship", (x_be - 0.55, y_fe + 0.75, 1.68), (x_div + 1.65, y_part - 1.45, 1.15), 20.0, False),
+        ("01_dollhouse_overview", (x_le + 7.5, -7.5, 16.5), (x_le * 0.48, y_back * 0.46, 0.8), 26.0, True),
+        ("02_topdown_blueprint", (x_le * 0.5, y_back * 0.5, 28.0), (x_le * 0.5, y_back * 0.501, 0.0), 32.0, True),
+        ("03_exterior_storefront", ((x_div + x_le) * 0.5, -10.5, 2.0), ((x_div + x_le) * 0.5, 0.0, 2.15), 24.0, False),
+        ("04_lobby_hero_island_desk", (x_div + 1.4, 1.15, 1.65), (x_le - 2.6, y_fe - 2.0, 1.15), 20.0, False),
+        ("05_lobby_slab_island_closeup", (x_le - 4.4, 2.1, 1.42), (x_le - 1.5, 3.1, 0.95), 26.0, False),
+        ("06_lounge_relocated_desk", (3.65, 1.15, 2.25), (1.85, 6.20, 0.95), 20.0, False),
+        ("07_tournament_hall", (3.55, 17.20, 2.25), (1.75, 7.20, 0.95), 21.0, False),
+        ("08_backroom_vending_ripnship", (x_div + 0.85, y_fe + 0.85, 1.72), (x_be - 1.25, y_part - 1.45, 1.15), 20.0, False),
         ("09_backroom_podcast_office_stock", (x_be - 0.75, y_back - 0.95, 1.85), (x_div + 1.85, y_part + 1.60, 1.05), 20.0, False),
     ]
     return [(name, add_camera(name, loc, tgt, lens, cam_coll), hide_ceil) for name, loc, tgt, lens, hide_ceil in specs]

@@ -151,7 +151,7 @@
     <div class="brand-row">
       <div>
         <h1><span>777</span> CARD FACTORY — 3D Blueprint</h1>
-        <p>30 × 60 ft Storefront • New Oak Desk &amp; Slab Island • Relocated Lounge Desk • Backroom Buildout</p>
+        <p>30×20 ft Lobby • 14×60 ft Lounge/Tournament • 14×40 ft Backroom • Fixed Existing BR</p>
       </div>
       <div class="mobile-actions">
         <button id="btn-cutaway-m" class="btn active">Cutaway</button>
@@ -224,16 +224,17 @@ function initApp() {
   // =========================================================================
   const FT = 0.3048;
   const CFG = {
-    xDiv: 14 * FT,          // 4.267 m (Lounge / Tournament width)
-    xBackEast: 28 * FT,     // 8.534 m (Backroom East wall & 14 ft Garage bay)
-    xLobbyEast: 30 * FT,    // 9.144 m (Total 30 ft front width)
-    yFrontEnd: 20 * FT,     // 6.096 m (Lobby & Lounge depth)
+    xDiv: 14 * FT,          // 4.267 m (Lounge / Tournament width = 14 ft)
+    xBackEast: 28 * FT,     // 8.534 m (Backroom East wall = 14 ft wide + 14 ft Garage bay)
+    xLobbyEast: 44 * FT,    // 13.411 m (Lobby width = 30 ft -> X = 14..44 ft!)
+    yFrontEnd: 20 * FT,     // 6.096 m (Lobby & Lounge depth = 20 ft)
     yPartition: 40 * FT,    // 12.192 m (Green PARTITION line)
     yBack: 60 * FT,         // 18.288 m (60 ft back wall + Garage door)
     loungeStubY: 5 * FT,    // Blueprint "5" wall stub
     loungeDoorW: 5 * FT,    // Noren curtain doorway width
-    brX0: 14 * FT, brX1: 19 * FT,
-    brY0: 20 * FT, brY1: 26 * FT,
+    // Fixed existing Bathroom (BR) in SE corner of Backroom flush with X=28 & Y=20
+    brX0: 22 * FT, brX1: 28 * FT,
+    brY0: 20 * FT, brY1: 26.5 * FT,
     H: 3.15,                // Main ceiling height (~10.3 ft)
     soffitH: 2.72,          // Lowered Lobby Reception soffit
     parapetH: 5.15,         // Exterior terracotta parapet
@@ -569,12 +570,12 @@ function initApp() {
   dirLight.castShadow = true;
   const smSize = isMobile ? 1024 : 2048;
   dirLight.shadow.mapSize.set(smSize, smSize);
-  dirLight.shadow.camera.left = -16;
-  dirLight.shadow.camera.right = 16;
-  dirLight.shadow.camera.top = 18;
-  dirLight.shadow.camera.bottom = -18;
+  dirLight.shadow.camera.left = -20;
+  dirLight.shadow.camera.right = 20;
+  dirLight.shadow.camera.top = 20;
+  dirLight.shadow.camera.bottom = -20;
   dirLight.shadow.camera.near = 2;
-  dirLight.shadow.camera.far = 65;
+  dirLight.shadow.camera.far = 75;
   dirLight.shadow.bias = -0.0008;
   dirLight.target.position.set(CFG.xLobbyEast * 0.5, 0, -CFG.yBack * 0.5);
   scene.add(dirLight, dirLight.target);
@@ -588,10 +589,11 @@ function initApp() {
   }
 
   // Key interior room pools of light (kept lean for 60fps mobile)
-  addRoomLight(CFG.xDiv + 2.5, 3.2, 2.65, 0xfff0d4, 1.35, 11);      // Lobby main + Slab Island
+  addRoomLight(CFG.xDiv + 2.5, 3.1, 2.65, 0xfff0d4, 1.25, 11);       // Lobby West
+  addRoomLight(CFG.xLobbyEast - 2.6, 3.1, 2.65, 0xfff0d4, 1.40, 12); // Lobby East (Desk, Shanks & Slab Island)
   addRoomLight(2.1, 3.0, 2.65, 0xfff5e4, 1.15, 10);                  // Lounge + Relocated Desk
   addRoomLight(2.1, 12.2, 2.65, 0xeef6ff, 1.25, 14);                 // Tournament Hall
-  addRoomLight(CFG.xDiv + 2.2, 9.2, 2.65, 0xd8f3ff, 1.15, 10);       // Backroom Front (Vending/Rip-n-Ship)
+  addRoomLight(CFG.xDiv + 2.2, 9.5, 2.65, 0xd8f3ff, 1.15, 10);       // Backroom Front (Vending/Rip-n-Ship)
   addRoomLight(CFG.xDiv + 2.2, 15.0, 2.65, 0xf3e4ff, 1.15, 11);      // Backroom Back (Podcast/Office/Stock)
 
   // =========================================================================
@@ -683,13 +685,13 @@ function initApp() {
   addMinMax(xDiv - 0.35, -0.25, H, xLobbyEast + 0.35, 0.04, CFG.parapetH, MAT.terracotta, ceilingGroup);
   addMinMax(xDiv - 2.3, -0.62, 3.0, xDiv - 0.25, 0, 3.8, MAT.creamExt, ceilingGroup);
   addMinMax(xLobbyEast + 0.25, -0.62, 3.0, xLobbyEast + 2.3, 0, 3.8, MAT.creamExt, ceilingGroup);
-  // Marquee signbox
+  // Marquee signbox (centered over full 30 ft Lobby storefront)
   const signCX = (xDiv + xLobbyEast) * 0.5;
-  addBox(signCX, -0.34, 3.12, 2.85, 0.16, 0.64, MAT.matteBlack, scene, 0, false);
-  addBox(signCX, -0.43, 3.12, 2.75, 0.02, 0.56, MAT.marquee, scene, 0, false);
-  // Storefront Tokyo cyberpunk mural glass wall + mullions + double doors
+  addBox(signCX, -0.34, 3.18, 3.80, 0.16, 0.72, MAT.matteBlack, scene, 0, false);
+  addBox(signCX, -0.43, 3.18, 3.68, 0.02, 0.64, MAT.marquee, scene, 0, false);
+  // Storefront Tokyo cyberpunk mural glass wall + mullions + centered double doors (26..32 ft)
   addBox(signCX, -0.05, 1.24, xLobbyEast - xDiv - 0.16, 0.04, 2.42, MAT.storefront, scene, 0, false);
-  [xDiv + 0.06, 16.8 * FT, 19.5 * FT, 22.0 * FT, 24.5 * FT, 27.2 * FT, xLobbyEast - 0.06].forEach((mx) => {
+  [xDiv + 0.06, 18.0 * FT, 22.0 * FT, 26.0 * FT, 29.0 * FT, 32.0 * FT, 36.0 * FT, 40.0 * FT, xLobbyEast - 0.06].forEach((mx) => {
     addBox(mx, -0.04, 1.24, 0.06, 0.09, 2.46, MAT.chrome, scene, 0, false);
   });
   addCyl(xDiv + 0.24, -0.48, 0.52, 0.065, 1.04, MAT.straw);
@@ -709,10 +711,10 @@ function initApp() {
   }
 
   // Interior Dividing Walls
-  // 1) Center spine at X = 14 ft (with 5 ft Lounge doorway + Tournament-to-Backroom corridor door)
+  // 1) Center spine at X = 14 ft (5 ft Lounge doorway + Backroom doorway RIGHT NEXT TO ORIPA WALL at Y = 20..23.8 ft!)
   addWallOpenings([xDiv, 0], [xDiv, yBack], 0, H, intT, [
     [CFG.loungeStubY, CFG.loungeStubY + CFG.loungeDoorW, 0, 2.38],
-    [27 * FT, 30.2 * FT, 0, 2.18],
+    [20 * FT, 23.8 * FT, 0, 2.28],
   ], MAT.wallBlack);
   // Olive-green doorway trim + white noren curtain between Lobby & Lounge
   const dy0 = CFG.loungeStubY, dy1 = dy0 + CFG.loungeDoorW;
@@ -723,14 +725,15 @@ function initApp() {
     addBox(xDiv, dy0 + 0.22 + n * 0.36, 2.16, 0.025, 0.32, 0.40, MAT.white, scene, 0, false);
   }
 
-  // 2) Lobby North Wall (Y = 20 ft) with staff pass-through door to Backroom
+  // 2) Lobby North Wall (Y = 20 ft, X = 14..44 ft) with staff passage west of fixed existing BR
   addWallOpenings([xDiv, yFrontEnd], [xLobbyEast, yFrontEnd], 0, H, intT, [
-    [xBackEast - xDiv - 1.15, xBackEast - xDiv - 0.18, 0, 2.15],
+    [0.75, 1.75, 0, 2.18],
   ], MAT.wallTaupe);
 
-  // 3) Bathroom BR enclosure (X = 14..19 ft, Y = 20..26 ft)
-  addMinMax(CFG.brX1 - intT * 0.5, CFG.brY0, 0, CFG.brX1 + intT * 0.5, CFG.brY1, H, MAT.wallTaupe);
-  addWallOpenings([CFG.brX0, CFG.brY1], [CFG.brX1, CFG.brY1], 0, H, intT, [[0.35, 1.18, 0, 2.12]], MAT.wallTaupe);
+  // 3) Fixed Existing Bathroom (BR) enclosure in SE corner of Backroom (X = 22..28 ft, Y = 20..26.5 ft)
+  //    West wall opens into Backroom corridor; East & South walls sit flush on X=28 & Y=20
+  addWallOpenings([CFG.brX0, CFG.brY0], [CFG.brX0, CFG.brY1], 0, H, intT, [[0.55, 1.40, 0, 2.12]], MAT.wallTaupe);
+  addMinMax(CFG.brX0, CFG.brY1 - intT * 0.5, 0, CFG.brX1, CFG.brY1 + intT * 0.5, H, MAT.wallTaupe);
 
   // 4) Green/Glass PARTITION Wall at Y = 40 ft (X = 14..28 ft)
   addWallOpenings([xDiv, yPartition], [xBackEast, yPartition], 0, H, intT, [
@@ -746,10 +749,10 @@ function initApp() {
   addMinMax(0, 0, H, xDiv, yBack, H + 0.08, MAT.ceiling, ceilingGroup, false);
   addMinMax(xDiv, 0, H, xLobbyEast, yFrontEnd, H + 0.08, MAT.ceiling, ceilingGroup, false);
   addMinMax(xDiv, yFrontEnd, H, xBackEast, yBack, H + 0.08, MAT.ceiling, ceilingGroup, false);
-  addMinMax(xDiv + 0.25, yFrontEnd - 2.15, CFG.soffitH, xLobbyEast, yFrontEnd, H, MAT.wallSoffit, ceilingGroup, false);
+  addMinMax(xBackEast - 1.2, yFrontEnd - 2.35, CFG.soffitH, xLobbyEast, yFrontEnd, H, MAT.wallSoffit, ceilingGroup, false);
 
   // =========================================================================
-  // 7. LOBBY (NEW OAK FRONT DESK, SHANKS, SLAB WALL, NEW STEPPED 777 ISLAND)
+  // 7. LOBBY (30 FT WIDE: NEW OAK FRONT DESK, SHANKS, SLAB WALL, STEPPED 777 ISLAND)
   // =========================================================================
   // A) NEW FRONT DESK: Twin Light-Oak & Glass Display Counters (new photo #1)
   function addOakGlassCounter(cx, cy, w, d, h) {
@@ -767,26 +770,27 @@ function initApp() {
       addBox(cx - w * 0.38 + i * (w * 0.76 / 5), cy - d * 0.28, kh + 0.065, 0.09, 0.02, 0.12, cardMats[i % 4], scene, 0, false);
     }
   }
-  const deskY = yFrontEnd - 1.55;
-  addOakGlassCounter(xDiv + 1.22, deskY, 1.36, 0.62, 0.94);
-  addOakGlassCounter(xDiv + 2.62, deskY, 1.36, 0.62, 0.94);
+  const recCX = 26.5 * FT; // ~8.08 m, centered in front of the 5-tier floating sealed-box shelves (photos #4 & #5)
+  const deskY = yFrontEnd - 1.75;
+  addOakGlassCounter(recCX - 0.80, deskY, 1.56, 0.64, 0.94);
+  addOakGlassCounter(recCX + 0.80, deskY, 1.56, 0.64, 0.94);
   // POS register on left desk
-  addBox(xDiv + 0.80, deskY + 0.08, 0.97, 0.32, 0.28, 0.06, MAT.matteBlack);
-  addBox(xDiv + 0.80, deskY + 0.10, 1.14, 0.26, 0.03, 0.20, MAT.screen, scene, 0, false);
+  addBox(recCX - 1.22, deskY + 0.08, 0.97, 0.32, 0.28, 0.06, MAT.matteBlack);
+  addBox(recCX - 1.22, deskY + 0.10, 1.14, 0.26, 0.03, 0.20, MAT.screen, scene, 0, false);
 
-  // 5-tier Floating Oak Sealed Product Shelves behind Reception (new photo #1)
+  // 5-tier Floating Oak Sealed Product Shelves behind Reception (photo #5)
   for (let t = 0; t < 5; t++) {
     const sz = 1.10 + t * 0.27;
-    addBox(xDiv + 1.82, yFrontEnd - 0.18, sz, 2.45, 0.24, 0.032, MAT.lightOak);
-    for (let b = 0; b < 10; b++) {
-      addBox(xDiv + 0.72 + b * 0.24, yFrontEnd - 0.18, sz + 0.095, 0.14, 0.14, 0.16, cardMats[(b + t) % 4], scene, 0, false);
+    addBox(recCX, yFrontEnd - 0.18, sz, 3.30, 0.24, 0.032, MAT.lightOak);
+    for (let b = 0; b < 14; b++) {
+      addBox(recCX - 1.52 + b * 0.235, yFrontEnd - 0.18, sz + 0.095, 0.14, 0.14, 0.16, cardMats[(b + t) % 4], scene, 0, false);
     }
   }
 
   // Interior Golden "777 CARD FACTORY" Straw-Hat Neon Sign
-  addBox(xDiv + 3.45, yFrontEnd - 0.10, 2.02, 0.82, 0.04, 0.54, MAT.interiorNeon, scene, 0, false);
+  addBox(recCX + 2.15, yFrontEnd - 0.10, 2.04, 0.88, 0.04, 0.56, MAT.interiorNeon, scene, 0, false);
 
-  // B) SHANKS LIFE-SIZE STATUE near NE corner
+  // B) SHANKS LIFE-SIZE STATUE right next to shelves/neon facing WEST toward Reception (photos #4 & #5!)
   (function buildShanks(cx, cy, rotZ) {
     addCyl(cx, cy, 0.02, 0.44, 0.04, MAT.warmWood);
     addCyl(cx - 0.12, cy, 0.44, 0.08, 0.78, MAT.matteBlack);
@@ -801,9 +805,14 @@ function initApp() {
     addCyl(hx, hy, 1.26, 0.22, 0.025, MAT.straw);
     addCyl(hx, hy, 1.32, 0.12, 0.11, MAT.straw);
     addCyl(hx, hy, 1.285, 0.124, 0.032, MAT.shanksRed);
-  })(xLobbyEast - 0.92, yFrontEnd - 0.92, -Math.PI * 0.72);
+  })(35.8 * FT, yFrontEnd - 0.88, 0.0);
 
-  // C) LONG BLACK LED-LIT SLAB WALL along East Wall (X = 30 ft)
+  // Short glass plushie/collectible showcase wall in NE corner behind Shanks (photo #5)
+  addBox(40.5 * FT, yFrontEnd - 0.30, 1.05, 2.15, 0.42, 2.10, MAT.matteBlack);
+  addBox(40.5 * FT, yFrontEnd - 0.52, 1.10, 2.05, 0.02, 1.85, MAT.glass, scene, 0, false);
+  addBox(40.5 * FT, yFrontEnd - 0.46, 1.98, 1.98, 0.03, 0.03, MAT.ledCool, scene, 0, false);
+
+  // C) LONG BLACK LED-LIT SLAB WALL along East Wall (X = 44 ft)
   const swX = xLobbyEast - 0.18;
   addMinMax(swX - 0.18, 0.85, 0, xLobbyEast - 0.02, yFrontEnd - 0.95, 2.18, MAT.matteBlack);
   for (let row = 0; row < 5; row++) {
@@ -818,11 +827,11 @@ function initApp() {
   }
 
   // D) NEW 5-TIER STEPPED GOLD-LIT "777 | CARD FACTORY" SLAB ISLAND (new photo #2)
-  //    Right in front of the East Slab Wall!
+  //    Right in front of the East Slab Wall with generous browsing walkway!
   (function buildSteppedIsland(cx, cy, lenY, depX, h) {
     const ph = 0.17, tiers = 5;
     addBox(cx, cy, ph * 0.5, depX, lenY, ph, MAT.matteBlack);
-    addBox(cx - depX * 0.5 - 0.008, cy, ph * 0.52, 0.012, 0.66, 0.13, MAT.islandBadge, scene, 0, false);
+    addBox(cx - depX * 0.5 - 0.008, cy, ph * 0.52, 0.012, 0.72, 0.13, MAT.islandBadge, scene, 0, false);
     const inL = lenY - 0.10, inD = depX - 0.10;
     const th = (h - ph - 0.12) / tiers, sd = inD / (tiers + 0.4);
     for (let t = 0; t < tiers; t++) {
@@ -830,8 +839,8 @@ function initApp() {
       const xf = (cx - inD * 0.5) + t * sd;
       addMinMax(xf, cy - inL * 0.5, ph + t * th, cx + inD * 0.5, cy + inL * 0.5, zt, MAT.lightOak);
       addBox(xf + 0.012, cy, zt + 0.008, 0.018, inL - 0.04, 0.015, MAT.ledGold, scene, 0, false);
-      for (let s = 0; s < 12; s++) {
-        const sy = (cy - inL * 0.46) + s * (inL * 0.92 / 11);
+      for (let s = 0; s < 14; s++) {
+        const sy = (cy - inL * 0.46) + s * (inL * 0.92 / 13);
         addBox(xf + sd * 0.48, sy, zt + 0.072, 0.016, 0.09, 0.135, cardMats[(s + t) % 4], scene, 0, false);
       }
     }
@@ -844,23 +853,25 @@ function initApp() {
     [-1, 1].forEach((sx) => [-1, 1].forEach((sy) => {
       addBox(cx + sx * depX * 0.5, cy + sy * lenY * 0.5, h - 0.01, 0.04, 0.04, 0.04, MAT.chrome, scene, 0, false);
     }));
-  })(xLobbyEast - 1.38, 3.15, 2.18, 0.92, 1.18);
+  })(xLobbyEast - 1.85, 3.05, 2.45, 0.98, 1.20);
 
-  // E) Front Illuminated Card Cases, Shoji Screens & West Figure Showcase
-  [xDiv + 0.55, xDiv + 1.25, xLobbyEast - 1.25, xLobbyEast - 0.55].forEach((cx) => {
-    addBox(cx, 0.34, 1.02, 0.64, 0.44, 2.04, MAT.matteBlack);
-    addBox(cx, 0.56, 1.14, 0.58, 0.02, 1.60, MAT.glass, scene, 0, false);
-    addBox(cx, 0.52, 1.92, 0.54, 0.03, 0.03, MAT.ledCool, scene, 0, false);
+  // E) Front Illuminated Card Cases (3 left + 3 right across 30 ft span), Shoji Screens & West Showcases
+  [16.2 * FT, 19.2 * FT, 22.2 * FT, 35.8 * FT, 38.8 * FT, 41.8 * FT].forEach((cx) => {
+    addBox(cx, 0.34, 1.02, 0.72, 0.44, 2.04, MAT.matteBlack);
+    addBox(cx, 0.56, 1.14, 0.64, 0.02, 1.60, MAT.glass, scene, 0, false);
+    addBox(cx, 0.52, 1.92, 0.60, 0.03, 0.03, MAT.ledCool, scene, 0, false);
     for (let r = 0; r < 5; r++) {
-      addBox(cx, 0.42, 0.45 + r * 0.30, 0.50, 0.04, 0.14, cardMats[r % 4], scene, 0, false);
+      addBox(cx, 0.42, 0.45 + r * 0.30, 0.56, 0.04, 0.14, cardMats[r % 4], scene, 0, false);
     }
   });
-  [19.2 * FT, 24.8 * FT].forEach((sx) => {
-    addBox(sx, 0.58, 0.90, 0.56, 0.05, 1.80, MAT.shoji);
+  [24.8 * FT, 33.2 * FT].forEach((sx) => {
+    addBox(sx, 0.58, 0.90, 0.62, 0.05, 1.80, MAT.shoji);
   });
-  addBox(xDiv + 0.28, 3.85, 0.22, 0.44, 0.84, 0.44, MAT.matteBlack);
-  addBox(xDiv + 0.28, 3.85, 1.12, 0.42, 0.82, 1.36, MAT.glass, scene, 0, false);
-  addBox(xDiv + 0.28, 3.85, 1.78, 0.38, 0.78, 0.03, MAT.ledCool, scene, 0, false);
+  [3.85, 4.95].forEach((fy) => {
+    addBox(xDiv + 0.28, fy, 0.22, 0.44, 0.90, 0.44, MAT.matteBlack);
+    addBox(xDiv + 0.28, fy, 1.12, 0.42, 0.88, 1.36, MAT.glass, scene, 0, false);
+    addBox(xDiv + 0.28, fy, 1.78, 0.38, 0.84, 0.03, MAT.ledCool, scene, 0, false);
+  });
 
   // =========================================================================
   // 8. LOUNGE (RELOCATED DARK MARBLE DESK, POKÉMON MURAL, SOFA & RED CABINET)
@@ -883,85 +894,107 @@ function initApp() {
   addBox(2.55, 1.68, 1.10, 0.28, 0.04, 0.22, MAT.white, scene, 0, false);
   addBox(1.80, 1.66, 0.97, 0.64, 0.36, 0.01, MAT.cardC, scene, 0, false);
 
-  // Black Leather Loveseat backed up to marble desk + Gold/Glass Coffee Table + 3 Ottomans
+  // Black Leather Loveseat backed up to marble desk + Armchair by Bulbasaur + Glass/Black Coffee Table + 3 Ottomans (photo #3!)
   addBox(2.15, 2.48, 0.28, 1.58, 0.78, 0.34, MAT.leather);
   addBox(2.15, 2.15, 0.60, 1.58, 0.18, 0.56, MAT.leather);
   addBox(1.42, 2.48, 0.48, 0.14, 0.78, 0.44, MAT.leather);
   addBox(2.88, 2.48, 0.48, 0.14, 0.78, 0.44, MAT.leather);
-  addBox(2.15, 3.65, 0.44, 0.82, 0.82, 0.025, MAT.glass, scene, 0, false);
-  [-0.39, 0.39].forEach((sx) => [-0.39, 0.39].forEach((sy) => {
-    addBox(2.15 + sx, 3.65 + sy, 0.22, 0.03, 0.03, 0.44, MAT.gold, scene, 0, false);
+  // Matching black leather armchair tucked in front of Bulbasaur facing East
+  addBox(0.62, 3.65, 0.28, 0.84, 0.88, 0.34, MAT.leather);
+  addBox(0.28, 3.65, 0.60, 0.18, 0.88, 0.56, MAT.leather);
+  addBox(1.95, 3.65, 0.44, 0.86, 0.86, 0.025, MAT.glass, scene, 0, false);
+  [-0.41, 0.41].forEach((sx) => [-0.41, 0.41].forEach((sy) => {
+    addBox(1.95 + sx, 3.65 + sy, 0.22, 0.03, 0.03, 0.44, MAT.matteBlack, scene, 0, false);
   }));
-  [[2.95, 3.65], [3.18, 4.08], [2.72, 4.18]].forEach(([ox, oy]) => {
+  [[2.82, 3.55], [3.08, 3.98], [2.62, 4.10]].forEach(([ox, oy]) => {
     addCyl(ox, oy, 0.22, 0.20, 0.38, MAT.leather);
     addCyl(ox, oy, 0.04, 0.205, 0.07, MAT.gold);
   });
 
-  // Wood-framed Red-Backed Collectible Display Case + 3 Anime Scrolls (new photo #3!)
-  addBox(xDiv - 0.24, 4.55, 0.98, 0.34, 2.05, 1.92, MAT.warmWood);
-  addBox(xDiv - 0.13, 4.55, 0.98, 0.04, 1.92, 1.78, MAT.redBack, scene, 0, false);
-  addBox(xDiv - 0.41, 4.55, 0.98, 0.02, 1.92, 1.78, MAT.glass, scene, 0, false);
-  [[3.90, MAT.cardD], [4.55, MAT.cardB], [5.20, MAT.cardC]].forEach(([sy, m]) => {
-    addBox(xDiv - 0.10, sy, 2.48, 0.025, 0.46, 0.78, m, scene, 0, false);
+  // Wood-framed Red-Backed ORIPA WALL Cabinet + 3 Anime Scrolls RIGHT NEXT TO BACKROOM DOOR (photo #1!)
+  addBox(xDiv - 0.24, 4.92, 1.02, 0.34, 2.15, 2.02, MAT.warmWood);
+  addBox(xDiv - 0.13, 4.92, 1.02, 0.04, 2.02, 1.88, MAT.redBack, scene, 0, false);
+  addBox(xDiv - 0.41, 4.92, 1.02, 0.02, 2.02, 1.88, MAT.glass, scene, 0, false);
+  // Rows of black/red Oripa boxes inside the Oripa wall display
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 8; c++) {
+      addBox(xDiv - 0.24, 4.05 + c * 0.245, 0.28 + r * 0.29, 0.12, 0.16, 0.15, MAT.matteBlack, scene, 0, false);
+    }
+  }
+  [[4.25, MAT.cardD], [4.92, MAT.cardB], [5.58, MAT.cardC]].forEach(([sy, m]) => {
+    addBox(xDiv - 0.10, sy, 2.52, 0.025, 0.46, 0.78, m, scene, 0, false);
   });
 
   // =========================================================================
-  // 9. TOURNAMENT HALL (7 TABLES, 28 CHAIRS, POSTERS, WALL CABINETS, ARCADE)
+  // 9. TOURNAMENT HALL (6 HORIZONTAL 6x2.5 FT TABLES, 36 CHAIRS, EAST SOFA & LANTERNS!)
+  //    Matches security cam photos #1, #2, #3!
   // =========================================================================
-  for (let i = 0; i < 7; i++) {
-    const cx = 2.28, cy = 6.95 + i * 1.56;
-    const tw = 0.82, td = 1.48, th = 0.75;
+  for (let i = 0; i < 6; i++) {
+    const cx = 1.38, cy = 6.20 + i * 1.92;
+    const tw = 1.84, td = 0.78, th = 0.75;
     addBox(cx, cy, th, tw, td, 0.04, MAT.warmWood);
-    [-tw * 0.44, tw * 0.44].forEach((sx) => [-td * 0.44, td * 0.44].forEach((sy) => {
+    [-tw * 0.45, tw * 0.45].forEach((sx) => [-td * 0.43, td * 0.43].forEach((sy) => {
       addBox(cx + sx, cy + sy, th * 0.5, 0.04, 0.04, th, MAT.matteBlack, scene, 0, false);
     }));
-    [-tw * 0.5 - 0.26, tw * 0.5 + 0.26].forEach((sx, si) => {
+    // 6 chairs per table (3 South + 3 North)
+    [-td * 0.5 - 0.25, td * 0.5 + 0.25].forEach((sy, si) => {
       const bo = si === 0 ? -0.18 : 0.18;
-      [-0.36, 0.36].forEach((sy) => {
-        addBox(cx + sx, cy + sy, 0.45, 0.40, 0.42, 0.06, MAT.leather);
-        addBox(cx + sx + bo, cy + sy, 0.72, 0.06, 0.40, 0.34, MAT.leather);
+      [-0.58, 0.0, 0.58].forEach((sx) => {
+        addBox(cx + sx, cy + sy, 0.45, 0.42, 0.40, 0.06, MAT.leather);
+        addBox(cx + sx, cy + sy + bo, 0.72, 0.40, 0.06, 0.34, MAT.leather);
         addBox(cx + sx, cy + sy, 0.22, 0.32, 0.32, 0.42, MAT.matteBlack, scene, 0, false);
       });
     });
   }
-  for (let i = 0; i < 6; i++) addBox(0.04, 8.70 + i * 1.55, 1.58, 0.03, 0.72, 1.05, cardMats[i % 4], scene, 0, false);
-  for (let i = 0; i < 3; i++) addBox(xDiv - 0.26, 10.6 + i * 2.4, 2.15, 0.36, 1.25, 0.72, MAT.matteBlack);
-  for (let i = 0; i < 5; i++) addBox(xDiv - 0.10, 11.2 + i * 1.45, 1.42, 0.03, 0.60, 0.85, cardMats[(i + 1) % 4], scene, 0, false);
-  // Yellow Retro Arcade + 4 Tall Back Banners
-  addBox(xDiv - 0.62, yBack - 0.30, 1.38, 0.68, 0.45, 0.82, MAT.straw);
-  addBox(xDiv - 0.62, yBack - 0.54, 1.44, 0.48, 0.03, 0.42, MAT.screen, scene, 0, false);
-  for (let i = 0; i < 4; i++) addBox(0.55 + i * 0.68, yBack - 0.05, 1.35, 0.56, 0.04, 1.65, cardMats[i % 4], scene, 0, false);
+  // Black chrome-frame leather couch & grey trash can along East matte-black wall (photos #1, #2, #3)
+  addBox(xDiv - 0.48, 12.15, 0.28, 0.78, 1.72, 0.34, MAT.leather);
+  addBox(xDiv - 0.16, 12.15, 0.60, 0.18, 1.72, 0.56, MAT.leather);
+  addBox(xDiv - 0.32, 10.90, 0.38, 0.36, 0.36, 0.76, MAT.concrete);
+  // Framed anime posters on West wall & Naruto/anime scrolls on East wall north of Backroom doorway
+  for (let i = 0; i < 6; i++) addBox(0.04, 8.45 + i * 1.55, 1.62, 0.03, 0.62, 1.12, cardMats[i % 4], scene, 0, false);
+  for (let i = 0; i < 6; i++) addBox(xDiv - 0.10, 8.15 + i * 1.58, 1.88, 0.03, 0.52, 1.18, cardMats[(i + 1) % 4], scene, 0, false);
+  // Hanging colorful origami cranes/stars along ceiling aisle (photos #1 & #2!)
+  [[2.7, 7.6, MAT.shanksRed], [2.5, 11.4, MAT.cardB], [2.9, 13.8, MAT.cardD], [2.6, 15.6, MAT.cardC]].forEach(([ox, oy, om]) => {
+    addBox(ox, oy, 2.32, 0.24, 0.24, 0.16, om, scene, Math.PI * 0.25, false);
+  });
+  // White hanging Japanese paper lanterns + Rear Arcade + 4 Back Banners (photo #3)
+  [[2.9, 16.4], [3.4, 16.8], [3.1, 17.3], [3.6, 17.6]].forEach(([lx, ly]) => {
+    addCyl(lx, ly, 2.58, 0.14, 0.32, MAT.white);
+  });
+  addBox(xDiv - 0.58, yBack - 0.32, 1.15, 0.72, 0.52, 1.65, MAT.matteBlack);
+  addBox(xDiv - 0.58, yBack - 0.59, 1.38, 0.50, 0.03, 0.44, MAT.screen, scene, 0, false);
+  for (let i = 0; i < 4; i++) addBox(0.55 + i * 0.68, yBack - 0.05, 1.45, 0.56, 0.04, 1.65, cardMats[i % 4], scene, 0, false);
   // Track rails in ceilingGroup
   [1.15, 3.15].forEach((rx) => addBox(rx, 10.5, H - 0.06, 0.05, 14.5, 0.05, MAT.matteBlack, ceilingGroup, 0, false));
 
   // =========================================================================
-  // 10. BACK ROOM (BR + VENDING/MICROWAVE/RIP-N-SHIP + PODCAST/OFFICE/STOCK)
+  // 10. BACK ROOM (FIXED EXISTING BR + VENDING/MICROWAVE/RIP-N-SHIP + PODCAST/OFFICE/STOCK)
   // =========================================================================
-  // A) Bathroom BR
-  addBox(CFG.brX1 - 0.34, CFG.brY0 + 0.55, 0.42, 0.48, 0.85, 0.84, MAT.lightOak);
-  addBox(CFG.brX1 - 0.34, CFG.brY0 + 0.55, 0.86, 0.36, 0.50, 0.08, MAT.white);
-  addBox(CFG.brX1 - 0.10, CFG.brY0 + 0.55, 1.48, 0.03, 0.72, 0.86, MAT.chrome, scene, 0, false);
-  addBox(CFG.brX0 + 0.38, CFG.brY0 + 0.28, 0.62, 0.42, 0.22, 0.46, MAT.white);
-  addCyl(CFG.brX0 + 0.38, CFG.brY0 + 0.56, 0.22, 0.20, 0.42, MAT.white);
+  // A) Fixed Existing Bathroom BR (SE corner of Backroom: X = 22..28 ft, Y = 20..26.5 ft)
+  addBox(CFG.brX1 - 0.34, CFG.brY1 - 0.62, 0.42, 0.48, 0.88, 0.84, MAT.lightOak);
+  addBox(CFG.brX1 - 0.34, CFG.brY1 - 0.62, 0.86, 0.36, 0.52, 0.08, MAT.white);
+  addBox(CFG.brX1 - 0.10, CFG.brY1 - 0.62, 1.48, 0.03, 0.72, 0.86, MAT.chrome, scene, 0, false);
+  addBox(CFG.brX1 - 0.42, CFG.brY0 + 0.28, 0.62, 0.44, 0.22, 0.46, MAT.white);
+  addCyl(CFG.brX1 - 0.42, CFG.brY0 + 0.56, 0.22, 0.20, 0.42, MAT.white);
 
-  // B) FRONT OF PARTITION (Y = 20..40 ft): VENDING + MICROWAVE + RIP N SHIP
-  [[yFrontEnd + 1.25, MAT.shanksRed, MAT.ledCool], [yFrontEnd + 2.45, MAT.cardA, MAT.ledWarm]].forEach(([vy, vm, lm]) => {
-    addBox(xBackEast - 0.44, vy, 1.02, 0.80, 1.02, 2.04, MAT.matteBlack);
-    addBox(xBackEast - 0.85, vy, 1.18, 0.03, 0.78, 1.26, MAT.glass, scene, 0, false);
-    addBox(xBackEast - 0.85, vy, 1.92, 0.04, 0.86, 0.16, vm, scene, 0, false);
-    addBox(xBackEast - 0.80, vy, 1.75, 0.03, 0.74, 0.03, lm, scene, 0, false);
+  // B) FRONT OF PARTITION (Y = 20..40 ft): VENDING + MICROWAVE (north of BR) + RIP N SHIP
+  [[CFG.brY1 + 0.75, MAT.shanksRed, MAT.ledCool], [CFG.brY1 + 1.88, MAT.cardA, MAT.ledWarm]].forEach(([vy, vm, lm]) => {
+    addBox(xBackEast - 0.44, vy, 1.02, 0.80, 1.00, 2.04, MAT.matteBlack);
+    addBox(xBackEast - 0.85, vy, 1.18, 0.03, 0.76, 1.26, MAT.glass, scene, 0, false);
+    addBox(xBackEast - 0.85, vy, 1.92, 0.04, 0.84, 0.16, vm, scene, 0, false);
+    addBox(xBackEast - 0.80, vy, 1.75, 0.03, 0.72, 0.03, lm, scene, 0, false);
   });
-  // Microwave & Refreshment Station
-  const mwY = yFrontEnd + 4.05;
-  addBox(xBackEast - 0.36, mwY, 0.45, 0.64, 1.55, 0.90, MAT.matteBlack);
-  addBox(xBackEast - 0.36, mwY, 0.92, 0.68, 1.58, 0.04, MAT.lightOak);
-  addBox(xBackEast - 0.34, mwY - 0.28, 1.12, 0.42, 0.56, 0.34, MAT.chrome);
-  addBox(xBackEast - 0.56, mwY - 0.28, 1.12, 0.02, 0.38, 0.26, MAT.matteBlack, scene, 0, false);
-  addBox(xBackEast - 0.32, mwY + 0.36, 1.08, 0.24, 0.24, 0.28, MAT.matteBlack);
-  addBox(xBackEast - 0.18, mwY, 1.72, 0.30, 1.45, 0.04, MAT.lightOak);
+  // Microwave & Refreshment Station between Vending and Partition
+  const mwY = yPartition - 0.92;
+  addBox(xBackEast - 0.36, mwY, 0.45, 0.64, 1.38, 0.90, MAT.matteBlack);
+  addBox(xBackEast - 0.36, mwY, 0.92, 0.68, 1.42, 0.04, MAT.lightOak);
+  addBox(xBackEast - 0.34, mwY - 0.26, 1.12, 0.42, 0.54, 0.34, MAT.chrome);
+  addBox(xBackEast - 0.56, mwY - 0.26, 1.12, 0.02, 0.36, 0.26, MAT.matteBlack, scene, 0, false);
+  addBox(xBackEast - 0.32, mwY + 0.32, 1.08, 0.24, 0.24, 0.28, MAT.matteBlack);
+  addBox(xBackEast - 0.18, mwY, 1.72, 0.30, 1.30, 0.04, MAT.lightOak);
 
   // Rip n Ship Live Streaming Studio
-  const rnsX = xDiv + 1.30, rnsY = yPartition - 1.55;
+  const rnsX = xDiv + 1.30, rnsY = yPartition - 1.45;
   addBox(rnsX, rnsY, 0.76, 0.84, 1.85, 0.045, MAT.lightOak);
   addBox(rnsX, rnsY - 0.82, 0.38, 0.76, 0.06, 0.76, MAT.matteBlack);
   addBox(rnsX, rnsY + 0.82, 0.38, 0.76, 0.06, 0.76, MAT.matteBlack);
@@ -1026,15 +1059,16 @@ function initApp() {
   // =========================================================================
   const labelLayer = document.getElementById("label-layer");
   [
-    ["LOBBY • NEW OAK DESK", xDiv + 1.9, yFrontEnd - 1.4, 2.3],
-    ["NEW 777 SLAB ISLAND", xLobbyEast - 1.38, 3.15, 1.75],
-    ["EAST SLAB WALL", xLobbyEast - 0.35, 3.15, 2.55],
-    ["SHANKS", xLobbyEast - 0.92, yFrontEnd - 0.92, 2.1],
+    ["LOBBY (30×20 ft) • NEW OAK DESK", recCX, yFrontEnd - 1.5, 2.3],
+    ["NEW 777 SLAB ISLAND", xLobbyEast - 1.85, 3.05, 1.75],
+    ["EAST SLAB WALL", xLobbyEast - 0.35, 3.05, 2.55],
+    ["SHANKS", 35.8 * FT, yFrontEnd - 0.88, 2.1],
     ["LOUNGE • OLD DESK", 2.15, 2.4, 2.2],
+    ["ORIPA WALL & BACKROOM DOOR", xDiv - 0.25, 5.6, 2.45],
     ["TOURNAMENT HALL (14×40 ft)", 2.15, 12.2, 2.4],
-    ["BR", (CFG.brX0 + CFG.brX1) * 0.5, (CFG.brY0 + CFG.brY1) * 0.5, 2.2],
-    ["VENDING & MICROWAVE", xBackEast - 0.6, yFrontEnd + 2.8, 2.4],
-    ["RIP N SHIP STUDIO", xDiv + 1.3, yPartition - 1.5, 2.4],
+    ["BR (EXISTING)", (CFG.brX0 + CFG.brX1) * 0.5, (CFG.brY0 + CFG.brY1) * 0.5, 2.2],
+    ["VENDING & MICROWAVE", xBackEast - 0.6, CFG.brY1 + 2.2, 2.4],
+    ["RIP N SHIP STUDIO", xDiv + 1.3, yPartition - 1.45, 2.4],
     ["PARTITION", (xDiv + xBackEast) * 0.5, yPartition, 2.75],
     ["PODCAST STUDIO", xDiv + 1.15, yPartition + 1.45, 2.4],
     ["OFFICE", xBackEast - 0.95, yPartition + 1.40, 2.3],
@@ -1051,15 +1085,15 @@ function initApp() {
   // 12. CAMERA PRESETS, SMOOTH ORBIT/MULTI-TOUCH CONTROLS & MOODS
   // =========================================================================
   const CAMERAS = {
-    "01_dollhouse":     { pos: bp(16.0, -5.5, 13.8), tgt: bp(4.6, 9.0, 0.8),  cutaway: true },
-    "02_topdown":       { pos: bp(4.6, 9.1, 24.5),   tgt: bp(4.6, 9.15, 0.0), cutaway: true },
-    "03_storefront":    { pos: bp(6.7, -7.2, 1.9),   tgt: bp(6.7, 0.0, 2.1),  cutaway: false },
-    "04_lobby_hero":    { pos: bp(5.1, 1.05, 1.58),  tgt: bp(7.5, 4.6, 1.15), cutaway: false },
-    "05_slab_island":   { pos: bp(5.7, 2.25, 1.38),  tgt: bp(7.9, 3.25, 0.92),cutaway: false },
-    "06_lounge":        { pos: bp(0.65, 5.15, 1.85), tgt: bp(2.4, 1.65, 0.92),cutaway: false },
-    "07_tournament":    { pos: bp(1.35, 5.35, 1.68), tgt: bp(2.25, 15.6, 1.1),cutaway: false },
-    "08_vending_rns":   { pos: bp(8.0, 6.75, 1.72),  tgt: bp(5.8, 10.6, 1.15),cutaway: false },
-    "09_podcast_stock": { pos: bp(7.8, 17.3, 1.88),  tgt: bp(5.9, 13.5, 1.05),cutaway: false },
+    "01_dollhouse":     { pos: bp(20.5, -7.2, 16.2), tgt: bp(6.6, 8.6, 0.8),   cutaway: true },
+    "02_topdown":       { pos: bp(6.7, 9.1, 27.5),   tgt: bp(6.7, 9.15, 0.0),  cutaway: true },
+    "03_storefront":    { pos: bp(8.8, -10.0, 2.05), tgt: bp(8.8, 0.0, 2.15),  cutaway: false },
+    "04_lobby_hero":    { pos: bp(5.5, 1.15, 1.75),  tgt: bp(10.8, 4.4, 1.10), cutaway: false },
+    "05_slab_island":   { pos: bp(9.1, 2.05, 1.42),  tgt: bp(11.9, 3.1, 0.95), cutaway: false },
+    "06_lounge":        { pos: bp(3.55, 1.15, 2.25), tgt: bp(1.85, 6.2, 0.95), cutaway: false },
+    "07_tournament":    { pos: bp(3.50, 17.2, 2.25), tgt: bp(1.75, 7.2, 0.95), cutaway: false },
+    "08_vending_rns":   { pos: bp(5.1, 6.95, 1.72),  tgt: bp(7.2, 10.6, 1.15), cutaway: false },
+    "09_podcast_stock": { pos: bp(7.8, 17.3, 1.88),  tgt: bp(5.9, 13.5, 1.05), cutaway: false },
   };
 
   let cutawayOn = true;
