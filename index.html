@@ -248,6 +248,7 @@
         <p>30×20 ft Lobby • 14×60 ft Lounge/Tournament • 14×40 ft Backroom • Live Mirror Floor &amp; Furniture Designer</p>
       </div>
       <div class="mobile-actions">
+        <button id="btn-tourn-mode-m" class="btn cool">Lobby 6T</button>
         <button id="btn-design-m" class="btn green">Edit</button>
         <button id="btn-gallery-m" class="btn active">Renders</button>
         <button id="btn-options-m" class="btn">More</button>
@@ -256,6 +257,7 @@
   </div>
 
   <div id="options-panel" class="panel toolbar">
+    <button id="btn-tourn-mode" class="btn cool">Lobby Tournament (6T): OFF</button>
     <button id="btn-design" class="btn green">Edit Furniture: OFF</button>
     <button id="btn-gallery" class="btn active">Photo Renders (4)</button>
     <div class="sep"></div>
@@ -1366,10 +1368,58 @@ function initApp() {
     { type: "stock_rack",      x: xBackEast - 0.42, y: yPartition + 5.03, rot: 0 },
   ];
 
+  // 1-Click "Lobby Tournament Mode" (all 6 tables moved into the 30x20 ft Lobby in 3 vertical columns!)
+  const LOBBY_TOURNAMENT_LAYOUT = [
+    // Lobby: Front Desk nudged slightly back to Y = 5.18 m to squeeze in 3 vertical columns of 2 tables (36 seats)
+    { type: "oak_counter",     x: recCX - 0.80, y: yFrontEnd - 0.92, rot: 0 },
+    { type: "oak_counter",     x: recCX + 0.80, y: yFrontEnd - 0.92, rot: 0 },
+    // 3 vertical columns × 2 pushed end-to-end 6x2.5 ft tables (shows exact real-world clearances!)
+    { type: "tourn_table",     x: 5.85,  y: 1.78, rot: Math.PI * 0.5 },
+    { type: "tourn_table",     x: 5.85,  y: 3.63, rot: Math.PI * 0.5 },
+    { type: "tourn_table",     x: 8.15,  y: 1.78, rot: Math.PI * 0.5 },
+    { type: "tourn_table",     x: 8.15,  y: 3.63, rot: Math.PI * 0.5 },
+    { type: "tourn_table",     x: 10.45, y: 1.78, rot: Math.PI * 0.5 },
+    { type: "tourn_table",     x: 10.45, y: 3.63, rot: Math.PI * 0.5 },
+    // Stepped 777 Slab Island pushed tightly against East Slab Wall (shows how tight 6 tables + island is!)
+    { type: "slab_island",     x: xLobbyEast - 0.96, y: 3.05, rot: 0 },
+    { type: "shanks",          x: 35.8 * FT, y: yFrontEnd - 0.88, rot: 0 },
+    { type: "plant",           x: xLobbyEast - 0.55, y: 0.95, rot: 0 },
+    { type: "plant",           x: xDiv + 0.55, y: yFrontEnd - 0.55, rot: 0 },
+    { type: "card_case",       x: 16.2 * FT, y: 0.34, rot: 0 },
+    { type: "card_case",       x: 19.2 * FT, y: 0.34, rot: 0 },
+    { type: "card_case",       x: 22.2 * FT, y: 0.34, rot: 0 },
+    { type: "card_case",       x: 35.8 * FT, y: 0.34, rot: 0 },
+    { type: "card_case",       x: 38.8 * FT, y: 0.34, rot: 0 },
+    { type: "card_case",       x: 41.8 * FT, y: 0.34, rot: 0 },
+    { type: "shoji",           x: 24.8 * FT, y: 0.58, rot: 0.18 },
+    { type: "shoji",           x: 33.2 * FT, y: 0.58, rot: -0.18 },
+    // Lounge (unchanged, Tournament Hall now open!)
+    { type: "marble_desk",     x: 2.15, y: 1.65, rot: 0 },
+    { type: "chrome_sofa",     x: 2.15, y: 2.52, rot: 0 },
+    { type: "chrome_armchair", x: 0.62, y: 3.65, rot: 0 },
+    { type: "coffee_table",    x: 1.95, y: 3.65, rot: 0 },
+    { type: "ottoman",         x: 2.82, y: 3.55, rot: 0 },
+    { type: "ottoman",         x: 3.08, y: 3.98, rot: 0 },
+    { type: "ottoman",         x: 2.62, y: 4.10, rot: 0 },
+    { type: "chrome_sofa",     x: xDiv - 0.52, y: 12.15, rot: -Math.PI * 0.5 },
+    // Backroom Front & Back
+    { type: "vending",         x: xBackEast - 0.44, y: CFG.brY1 + 0.75, rot: 0 },
+    { type: "vending",         x: xBackEast - 0.44, y: CFG.brY1 + 1.88, rot: 0 },
+    { type: "microwave_bar",   x: xBackEast - 0.36, y: yPartition - 0.92, rot: 0 },
+    { type: "rip_n_ship",      x: xDiv + 1.30, y: yPartition - 1.45, rot: 0 },
+    { type: "podcast_set",     x: xDiv + 1.15, y: yPartition + 1.45, rot: 0 },
+    { type: "office_desk",     x: xBackEast - 0.95, y: yPartition + 1.40, rot: 0 },
+    { type: "stock_rack",      x: xDiv + 0.42, y: yPartition + 3.55, rot: 0 },
+    { type: "stock_rack",      x: xDiv + 0.42, y: yPartition + 5.03, rot: 0 },
+    { type: "stock_rack",      x: xBackEast - 0.42, y: yPartition + 3.55, rot: 0 },
+    { type: "stock_rack",      x: xBackEast - 0.42, y: yPartition + 5.03, rot: 0 },
+  ];
+
   let furnitureItems = [];
   let nextFurnId = 1;
   let selectedItem = null;
   let editMode = false;
+  let lobbyTournMode = false;
   let snapOn = true;
 
   // Glowing Emerald Selection Ring on Floor
@@ -1486,6 +1536,23 @@ function initApp() {
 
   document.getElementById("btn-design").addEventListener("click", () => setEditMode(!editMode));
   document.getElementById("btn-design-m").addEventListener("click", () => setEditMode(!editMode));
+
+  function setLobbyTournMode(val) {
+    lobbyTournMode = val;
+    document.getElementById("btn-tourn-mode").textContent = "Lobby Tournament (6T): " + (lobbyTournMode ? "ON" : "OFF");
+    document.getElementById("btn-tourn-mode").classList.toggle("active", lobbyTournMode);
+    document.getElementById("btn-tourn-mode-m").classList.toggle("active", lobbyTournMode);
+    loadLayout(lobbyTournMode ? LOBBY_TOURNAMENT_LAYOUT : DEFAULT_LAYOUT);
+    if (lobbyTournMode) {
+      flyTo("02_topdown");
+      showToast("Lobby Tournament Mode: 6 tables (36 seats) in 3 vertical columns — toggle OFF anytime!");
+    } else {
+      showToast("Restored standard Retail Lobby + Tournament Hall layout");
+    }
+  }
+  document.getElementById("btn-tourn-mode").addEventListener("click", () => setLobbyTournMode(!lobbyTournMode));
+  document.getElementById("btn-tourn-mode-m").addEventListener("click", () => setLobbyTournMode(!lobbyTournMode));
+
   document.getElementById("btn-snap").addEventListener("click", () => {
     snapOn = !snapOn;
     const b = document.getElementById("btn-snap");
@@ -1495,6 +1562,10 @@ function initApp() {
   document.getElementById("btn-save-layout").addEventListener("click", () => saveLayoutToStorage(false));
   document.getElementById("btn-reset-layout").addEventListener("click", () => {
     localStorage.removeItem(STORAGE_KEY);
+    lobbyTournMode = false;
+    document.getElementById("btn-tourn-mode").textContent = "Lobby Tournament (6T): OFF";
+    document.getElementById("btn-tourn-mode").classList.remove("active");
+    document.getElementById("btn-tourn-mode-m").classList.remove("active");
     loadLayout(DEFAULT_LAYOUT);
     showToast("Reset to default 777 Card Factory layout!");
   });
