@@ -119,6 +119,39 @@
     transition: opacity 0.2s ease;
   }
 
+  /* Photorealistic Renders Gallery Modal */
+  #gallery-modal {
+    display: none; position: fixed; inset: 0; z-index: 60;
+    background: rgba(6, 10, 20, 0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  #gallery-modal.open { display: flex; }
+  .gal-card {
+    width: 100%; max-width: 1060px; max-height: 92dvh;
+    background: #0f172a; border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .gal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+  .gal-head h2 { font-size: 15px; font-weight: 700; color: #fef3c7; }
+  .gal-body { flex: 1; display: flex; align-items: center; justify-content: center; background: #020617; min-height: 220px; position: relative; }
+  .gal-body img { max-width: 100%; max-height: 64dvh; object-fit: contain; display: block; }
+  .gal-caption { font-size: 12px; color: #cbd5e1; padding: 10px 16px; border-top: 1px solid rgba(255,255,255,0.10); }
+  .gal-thumbs {
+    display: flex; gap: 8px; padding: 10px 16px; overflow-x: auto;
+    background: rgba(15,23,42,0.95); border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .gal-thumb {
+    flex: 0 0 auto; width: 128px; border-radius: 8px; overflow: hidden;
+    border: 2px solid transparent; cursor: pointer; opacity: 0.65; transition: all 0.15s;
+  }
+  .gal-thumb.active, .gal-thumb:hover { border-color: #f59e0b; opacity: 1; }
+  .gal-thumb img { width: 100%; height: 72px; object-fit: cover; display: block; }
+  .gal-thumb span { display: block; font-size: 10px; padding: 4px 6px; background: #1e293b; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
   #error-banner {
     display: none; position: fixed; inset: 0; z-index: 100;
     background: rgba(11,17,32,0.95); align-items: center; justify-content: center; padding: 24px;
@@ -154,6 +187,7 @@
         <p>30×20 ft Lobby • 14×60 ft Lounge/Tournament • 14×40 ft Backroom • Fixed Existing BR</p>
       </div>
       <div class="mobile-actions">
+        <button id="btn-gallery-m" class="btn active">Renders</button>
         <button id="btn-cutaway-m" class="btn active">Cutaway</button>
         <button id="btn-options-m" class="btn">Options</button>
       </div>
@@ -161,6 +195,8 @@
   </div>
 
   <div id="options-panel" class="panel toolbar">
+    <button id="btn-gallery" class="btn active">Photo Renders (4)</button>
+    <div class="sep"></div>
     <button class="btn active" data-mood="showroom">Evening Showroom</button>
     <button class="btn cool" data-mood="bright">Bright Retail</button>
     <button class="btn purple" data-mood="neon">Late-Night Neon</button>
@@ -191,6 +227,20 @@
   <button class="btn" data-cam="07_tournament">7. Tournament Hall</button>
   <button class="btn" data-cam="08_vending_rns">8. Vending &amp; Rip n Ship</button>
   <button class="btn" data-cam="09_podcast_stock">9. Podcast / Office / Stock</button>
+</div>
+
+<div id="gallery-modal">
+  <div class="gal-card">
+    <div class="gal-head">
+      <h2 id="gal-title">Photorealistic Concept Renders — 777 Card Factory</h2>
+      <button id="btn-gal-close" class="btn">Close &times;</button>
+    </div>
+    <div class="gal-body">
+      <img id="gal-main-img" src="renders/01_lobby_hero.jpg" alt="777 Card Factory Photorealistic Render" />
+    </div>
+    <div id="gal-caption" class="gal-caption">Updated 30×20 ft Lobby with new twin light-oak Front Desk, 5-tier floating shelves, Shanks, East LED Slab Wall &amp; new 5-tier stepped gold-lit 777 Slab Island.</div>
+    <div class="gal-thumbs" id="gal-thumbs"></div>
+  </div>
 </div>
 
 <div id="error-banner">
@@ -263,9 +313,105 @@ function initApp() {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0f172a);
-  scene.fog = new THREE.FogExp2(0x162035, 0.008);
+  scene.fog = new THREE.FogExp2(0x162035, 0.0065);
+
+  // =========================================================================
+  // 2B. PROCEDURAL SHOWROOM IBL ENVIRONMENT MAP (PMREM -> Glossy Marble & Glass!)
+  // =========================================================================
+  (function buildShowroomEnv() {
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x1b2333);
+      const boxG = new THREE.BoxGeometry(1, 1, 1);
+      // Overhead softbox strips & warm showroom accent panels
+      const lightStrips = [
+        [0, 5.5, 0, 12, 0.2, 4, 0xfff5e4, 2.6],
+        [6, 2.2, 0, 0.2, 3.2, 10, 0xffd27d, 2.8],
+        [-6, 2.0, 0, 0.2, 2.8, 10, 0x93c5fd, 1.4],
+        [0, 2.2, 6, 10, 2.4, 0.2, 0xfef3c7, 1.6],
+        [0, -4.0, 0, 14, 0.2, 14, 0x334155, 0.6],
+      ];
+      lightStrips.forEach(([x, y, z, sx, sy, sz, col, mult]) => {
+        const m = new THREE.Mesh(boxG, new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(mult) }));
+        m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+        envScene.add(m);
+      });
+      const envRT = pmrem.fromScene(envScene, 0.04);
+      scene.environment = envRT.texture;
+      pmrem.dispose();
+    } catch (e) { /* graceful fallback */ }
+  })();
 
   const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.08, 220);
+
+  // Real Photo Texture Loader (loads crisp cropped store photos from ./textures/ with automatic fallback)
+  const texLoader = new THREE.TextureLoader();
+  function applyPhotoTex(mat, url, opts = {}) {
+    texLoader.load(url, (tex) => {
+      tex.encoding = THREE.sRGBEncoding;
+      if (opts.repeatX || opts.repeatY) {
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(opts.repeatX || 1, opts.repeatY || 1);
+      }
+      mat.map = tex;
+      if (opts.emissiveMap) mat.emissiveMap = tex;
+      mat.needsUpdate = true;
+    }, undefined, () => { /* keep procedural fallback */ });
+  }
+
+  // Soft Radial Contact Shadow & Warm Marble Floor Reflection Helpers
+  const texContactShadow = makeCanvasTex(128, 128, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.08, w / 2, h / 2, w * 0.49);
+    g.addColorStop(0, "rgba(0,0,0,0.44)");
+    g.addColorStop(0.55, "rgba(0,0,0,0.22)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  });
+  const matContactShadow = new THREE.MeshBasicMaterial({ map: texContactShadow, transparent: true, depthWrite: false });
+
+  const texGoldFloorReflect = makeCanvasTex(256, 256, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, "rgba(255,214,120,0)");
+    g.addColorStop(0.65, "rgba(255,210,115,0.26)");
+    g.addColorStop(1, "rgba(255,232,165,0.52)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    // Crisp marble LED reflection bars (matches photo #5!)
+    ctx.fillStyle = "rgba(255,244,200,0.42)";
+    for (let r = 0; r < 5; r++) ctx.fillRect(w * (0.28 + r * 0.14), 10, 6, h - 20);
+  });
+  const matGoldReflect = new THREE.MeshBasicMaterial({
+    map: texGoldFloorReflect, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+
+  const texGlowHalo = makeCanvasTex(128, 128, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+    g.addColorStop(0, "rgba(255,255,255,0.75)");
+    g.addColorStop(0.4, "rgba(255,255,255,0.22)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  });
+  function addGlowSprite(bx, by, bz, colorHex, sizeX, sizeY = sizeX) {
+    const sm = new THREE.SpriteMaterial({
+      map: texGlowHalo, color: colorHex, transparent: true, opacity: 0.65,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const sp = new THREE.Sprite(sm);
+    sp.position.copy(bp(bx, by, bz));
+    sp.scale.set(sizeX, sizeY, 1);
+    scene.add(sp);
+    return sp;
+  }
+  const planeGeo = new THREE.PlaneGeometry(1, 1);
+  function addFloorDecal(cx, cy, sx, sy, mat, zOff = 0.006) {
+    const m = new THREE.Mesh(planeGeo, mat);
+    m.rotation.x = -Math.PI * 0.5;
+    m.position.copy(bp(cx, cy, zOff));
+    m.scale.set(sx, sy, 1);
+    scene.add(m);
+    return m;
+  }
 
   // =========================================================================
   // 3. PROCEDURAL CANVAS PBR & BRANDING TEXTURES
@@ -504,42 +650,45 @@ function initApp() {
     });
   }
 
-  // Materials Library
+  // Materials Library (Enhanced with real photo textures + IBL envMapIntensity!)
   const MAT = {
-    marbleWhite: new THREE.MeshStandardMaterial({ map: texWhiteMarble, roughness: 0.14, metalness: 0.08 }),
-    marbleDark: new THREE.MeshStandardMaterial({ map: texDarkMarble, roughness: 0.22, metalness: 0.1 }),
-    concrete: new THREE.MeshStandardMaterial({ color: 0x7b8189, roughness: 0.72 }),
-    brTile: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35 }),
-    lightOak: new THREE.MeshStandardMaterial({ map: texLightOak, roughness: 0.42 }),
-    warmWood: new THREE.MeshStandardMaterial({ color: 0x9b6b3e, roughness: 0.45 }),
-    wallTaupe: new THREE.MeshStandardMaterial({ color: 0xa1988e, roughness: 0.82 }),
-    wallSoffit: new THREE.MeshStandardMaterial({ color: 0x7a736c, roughness: 0.78 }),
-    wallBlack: new THREE.MeshStandardMaterial({ color: 0x181a1f, roughness: 0.75 }),
+    marbleWhite: new THREE.MeshStandardMaterial({ map: texWhiteMarble, roughness: 0.11, metalness: 0.12, envMapIntensity: 1.35 }),
+    marbleDark: new THREE.MeshStandardMaterial({ map: texDarkMarble, roughness: 0.16, metalness: 0.14, envMapIntensity: 1.3 }),
+    concrete: new THREE.MeshStandardMaterial({ color: 0x858b94, roughness: 0.52, metalness: 0.08, envMapIntensity: 0.85 }),
+    brTile: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.30, envMapIntensity: 0.9 }),
+    lightOak: new THREE.MeshStandardMaterial({ map: texLightOak, roughness: 0.38, envMapIntensity: 0.7 }),
+    warmWood: new THREE.MeshStandardMaterial({ color: 0x9b6b3e, roughness: 0.40, envMapIntensity: 0.7 }),
+    wallTaupe: new THREE.MeshStandardMaterial({ color: 0xa69d93, roughness: 0.82 }),
+    wallSoffit: new THREE.MeshStandardMaterial({ color: 0x7d766e, roughness: 0.78 }),
+    wallBlack: new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.72 }),
     ceiling: new THREE.MeshStandardMaterial({ map: texCeiling, roughness: 0.9 }),
     terracotta: new THREE.MeshStandardMaterial({ color: 0x8f4733, roughness: 0.86 }),
     creamExt: new THREE.MeshStandardMaterial({ color: 0xc7bba3, roughness: 0.84 }),
     oliveTrim: new THREE.MeshStandardMaterial({ color: 0x4b5539, roughness: 0.7 }),
-    matteBlack: new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.38, metalness: 0.28 }),
-    white: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 }),
-    chrome: new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.18, metalness: 0.88 }),
-    gold: new THREE.MeshStandardMaterial({ color: 0xd4a44a, roughness: 0.26, metalness: 0.82 }),
-    leather: new THREE.MeshStandardMaterial({ color: 0x17181c, roughness: 0.36 }),
-    redBack: new THREE.MeshStandardMaterial({ color: 0x8c161b, roughness: 0.65 }),
-    shoji: new THREE.MeshStandardMaterial({ map: texShoji, roughness: 0.85 }),
-    mural: new THREE.MeshStandardMaterial({ map: texPokemonMural, roughness: 0.68 }),
-    storefront: new THREE.MeshStandardMaterial({ map: texStorefront, emissive: 0x221638, emissiveIntensity: 0.65, roughness: 0.25 }),
+    matteBlack: new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.32, metalness: 0.32, envMapIntensity: 1.1 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.55 }),
+    chrome: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.12, metalness: 0.94, envMapIntensity: 1.6 }),
+    gold: new THREE.MeshStandardMaterial({ color: 0xd9a84e, roughness: 0.20, metalness: 0.90, envMapIntensity: 1.5 }),
+    leather: new THREE.MeshStandardMaterial({ color: 0x16171b, roughness: 0.30, metalness: 0.08, envMapIntensity: 1.0 }),
+    redBack: new THREE.MeshStandardMaterial({ color: 0x8c161b, roughness: 0.60 }),
+    shoji: new THREE.MeshStandardMaterial({ map: texShoji, roughness: 0.82 }),
+    mural: new THREE.MeshStandardMaterial({ map: texPokemonMural, roughness: 0.62 }),
+    storefront: new THREE.MeshStandardMaterial({ map: texStorefront, emissive: 0x221638, emissiveIntensity: 0.55, roughness: 0.22, envMapIntensity: 1.2 }),
     marquee: new THREE.MeshStandardMaterial({ map: texMarquee, emissiveMap: texMarquee, emissive: 0xffffff, emissiveIntensity: 1.15 }),
-    interiorNeon: new THREE.MeshStandardMaterial({ map: texInteriorNeon, emissiveMap: texInteriorNeon, emissive: 0xffffff, emissiveIntensity: 1.2 }),
-    islandBadge: new THREE.MeshStandardMaterial({ map: texIslandBadge, emissiveMap: texIslandBadge, emissive: 0xffffff, emissiveIntensity: 1.1 }),
-    ripNeon: new THREE.MeshStandardMaterial({ map: makeNeonTex("RIP N SHIP", "#38bdf8", "#0284c7"), emissive: 0x38bdf8, emissiveIntensity: 0.9 }),
-    podNeon: new THREE.MeshStandardMaterial({ map: makeNeonTex("777 PODCAST", "#c084fc", "#9333ea"), emissive: 0xc084fc, emissiveIntensity: 0.9 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0xdbf4ff, transparent: true, opacity: 0.26, roughness: 0.06, metalness: 0.08 }),
-    ledWarm: new THREE.MeshStandardMaterial({ color: 0xffefc2, emissive: 0xffc66e, emissiveIntensity: 1.7 }),
-    ledGold: new THREE.MeshStandardMaterial({ color: 0xffe49e, emissive: 0xf59e0b, emissiveIntensity: 2.0 }),
-    ledCool: new THREE.MeshStandardMaterial({ color: 0xdcf4ff, emissive: 0x7dd3fc, emissiveIntensity: 1.6 }),
-    greenAccent: new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.45 }),
+    interiorNeon: new THREE.MeshStandardMaterial({ map: texInteriorNeon, emissiveMap: texInteriorNeon, emissive: 0xffffff, emissiveIntensity: 1.25 }),
+    islandBadge: new THREE.MeshStandardMaterial({ map: texIslandBadge, emissiveMap: texIslandBadge, emissive: 0xffffff, emissiveIntensity: 1.15 }),
+    slabWallPhoto: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe4b0, emissiveIntensity: 0.55, roughness: 0.22, envMapIntensity: 1.2 }),
+    frontShelfPhoto: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }),
+    cardCasePhoto: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdbeafe, emissiveIntensity: 0.45, roughness: 0.22 }),
+    ripNeon: new THREE.MeshStandardMaterial({ map: makeNeonTex("RIP N SHIP", "#38bdf8", "#0284c7"), emissive: 0x38bdf8, emissiveIntensity: 0.95 }),
+    podNeon: new THREE.MeshStandardMaterial({ map: makeNeonTex("777 PODCAST", "#c084fc", "#9333ea"), emissive: 0xc084fc, emissiveIntensity: 0.95 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0xdbf4ff, transparent: true, opacity: 0.24, roughness: 0.04, metalness: 0.12, envMapIntensity: 1.8 }),
+    ledWarm: new THREE.MeshStandardMaterial({ color: 0xffefc2, emissive: 0xffc66e, emissiveIntensity: 1.8 }),
+    ledGold: new THREE.MeshStandardMaterial({ color: 0xffe49e, emissive: 0xf59e0b, emissiveIntensity: 2.2 }),
+    ledCool: new THREE.MeshStandardMaterial({ color: 0xdcf4ff, emissive: 0x7dd3fc, emissiveIntensity: 1.7 }),
+    greenAccent: new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.5 }),
     asphalt: new THREE.MeshStandardMaterial({ color: 0x242830, roughness: 0.92 }),
-    garage: new THREE.MeshStandardMaterial({ color: 0xc5cbd3, roughness: 0.42, metalness: 0.35 }),
+    garage: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.36, metalness: 0.4, envMapIntensity: 1.1 }),
     cardboard: new THREE.MeshStandardMaterial({ color: 0xa67c52, roughness: 0.88 }),
     foam: new THREE.MeshStandardMaterial({ color: 0x222631, roughness: 0.95 }),
     shanksRed: new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45 }),
@@ -549,8 +698,18 @@ function initApp() {
     cardB: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25 }),
     cardC: new THREE.MeshStandardMaterial({ color: 0xdb2777, roughness: 0.25 }),
     cardD: new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.25 }),
-    screen: new THREE.MeshStandardMaterial({ color: 0x60a5fa, emissive: 0x3b82f6, emissiveIntensity: 0.9 }),
+    screen: new THREE.MeshStandardMaterial({ color: 0x60a5fa, emissive: 0x3b82f6, emissiveIntensity: 0.95 }),
   };
+
+  // Overlay crisp cropped real store photos on key surfaces (graceful fallback if opened offline)
+  applyPhotoTex(MAT.storefront, "textures/storefront.jpg", { emissiveMap: true });
+  applyPhotoTex(MAT.marquee, "textures/marquee.jpg", { emissiveMap: true });
+  applyPhotoTex(MAT.interiorNeon, "textures/neon_777.jpg", { emissiveMap: true });
+  applyPhotoTex(MAT.mural, "textures/pokemon_mural.jpg");
+  applyPhotoTex(MAT.shoji, "textures/shoji_screen.jpg");
+  applyPhotoTex(MAT.slabWallPhoto, "textures/slab_wall.jpg", { emissiveMap: true, repeatX: 2, repeatY: 1 });
+  applyPhotoTex(MAT.frontShelfPhoto, "textures/front_shelves.jpg");
+  applyPhotoTex(MAT.cardCasePhoto, "textures/card_cases.jpg", { emissiveMap: true });
   const cardMats = [MAT.cardA, MAT.cardB, MAT.cardC, MAT.cardD];
 
   // Groups
@@ -750,6 +909,15 @@ function initApp() {
   addMinMax(xDiv, 0, H, xLobbyEast, yFrontEnd, H + 0.08, MAT.ceiling, ceilingGroup, false);
   addMinMax(xDiv, yFrontEnd, H, xBackEast, yBack, H + 0.08, MAT.ceiling, ceilingGroup, false);
   addMinMax(xBackEast - 1.2, yFrontEnd - 2.35, CFG.soffitH, xLobbyEast, yFrontEnd, H, MAT.wallSoffit, ceilingGroup, false);
+  // Warm recessed LED pot lights embedded under the lowered Reception soffit
+  for (let lx = xBackEast - 0.5; lx < xLobbyEast - 0.5; lx += 1.45) {
+    addCyl(lx, yFrontEnd - 1.25, CFG.soffitH - 0.01, 0.085, 0.02, MAT.ledWarm, ceilingGroup);
+  }
+  // Lobby ceiling black track lighting + angled spotlight cans
+  addBox((xDiv + xLobbyEast) * 0.5, 2.35, H - 0.05, 6.2, 0.05, 0.05, MAT.matteBlack, ceilingGroup, 0, false);
+  for (let s = 0; s < 6; s++) {
+    addCyl(xDiv + 1.8 + s * 1.15, 2.35, H - 0.14, 0.045, 0.13, MAT.matteBlack, ceilingGroup, 0.35, 0);
+  }
 
   // =========================================================================
   // 7. LOBBY (30 FT WIDE: NEW OAK FRONT DESK, SHANKS, SLAB WALL, STEPPED 777 ISLAND)
@@ -774,24 +942,25 @@ function initApp() {
   const deskY = yFrontEnd - 1.75;
   addOakGlassCounter(recCX - 0.80, deskY, 1.56, 0.64, 0.94);
   addOakGlassCounter(recCX + 0.80, deskY, 1.56, 0.64, 0.94);
+  addFloorDecal(recCX, deskY, 3.65, 1.15, matContactShadow);
   // POS register on left desk
   addBox(recCX - 1.22, deskY + 0.08, 0.97, 0.32, 0.28, 0.06, MAT.matteBlack);
   addBox(recCX - 1.22, deskY + 0.10, 1.14, 0.26, 0.03, 0.20, MAT.screen, scene, 0, false);
 
-  // 5-tier Floating Oak Sealed Product Shelves behind Reception (photo #5)
+  // 5-tier Floating Oak Sealed Product Shelves behind Reception (real store photo texture + 3D oak shelves!)
+  addBox(recCX, yFrontEnd - 0.13, 1.68, 3.32, 0.02, 1.38, MAT.frontShelfPhoto, scene, 0, false);
   for (let t = 0; t < 5; t++) {
     const sz = 1.10 + t * 0.27;
-    addBox(recCX, yFrontEnd - 0.18, sz, 3.30, 0.24, 0.032, MAT.lightOak);
-    for (let b = 0; b < 14; b++) {
-      addBox(recCX - 1.52 + b * 0.235, yFrontEnd - 0.18, sz + 0.095, 0.14, 0.14, 0.16, cardMats[(b + t) % 4], scene, 0, false);
-    }
+    addBox(recCX, yFrontEnd - 0.20, sz, 3.32, 0.22, 0.032, MAT.lightOak);
   }
 
-  // Interior Golden "777 CARD FACTORY" Straw-Hat Neon Sign
-  addBox(recCX + 2.15, yFrontEnd - 0.10, 2.04, 0.88, 0.04, 0.56, MAT.interiorNeon, scene, 0, false);
+  // Interior Golden "777 CARD FACTORY" Straw-Hat Neon Sign + warm halo glow
+  addBox(recCX + 2.15, yFrontEnd - 0.10, 2.04, 0.96, 0.04, 0.68, MAT.interiorNeon, scene, 0, false);
+  addGlowSprite(recCX + 2.15, yFrontEnd - 0.22, 2.04, 0xfbbf24, 1.65, 1.15);
 
   // B) SHANKS LIFE-SIZE STATUE right next to shelves/neon facing WEST toward Reception (photos #4 & #5!)
   (function buildShanks(cx, cy, rotZ) {
+    addFloorDecal(cx, cy, 1.15, 1.15, matContactShadow);
     addCyl(cx, cy, 0.02, 0.44, 0.04, MAT.warmWood);
     addCyl(cx - 0.12, cy, 0.44, 0.08, 0.78, MAT.matteBlack);
     addCyl(cx + 0.12, cy, 0.44, 0.08, 0.78, MAT.matteBlack);
@@ -812,23 +981,22 @@ function initApp() {
   addBox(40.5 * FT, yFrontEnd - 0.52, 1.10, 2.05, 0.02, 1.85, MAT.glass, scene, 0, false);
   addBox(40.5 * FT, yFrontEnd - 0.46, 1.98, 1.98, 0.03, 0.03, MAT.ledCool, scene, 0, false);
 
-  // C) LONG BLACK LED-LIT SLAB WALL along East Wall (X = 44 ft)
+  // C) LONG BLACK LED-LIT SLAB WALL along East Wall (X = 44 ft) + Real Photo Back + Marble Gold Reflections!
   const swX = xLobbyEast - 0.18;
   addMinMax(swX - 0.18, 0.85, 0, xLobbyEast - 0.02, yFrontEnd - 0.95, 2.18, MAT.matteBlack);
+  addBox(swX - 0.19, 2.98, 1.09, 0.02, 4.18, 2.12, MAT.slabWallPhoto, scene, 0, false);
   for (let row = 0; row < 5; row++) {
     const rz = 0.26 + row * 0.42;
-    addBox(swX - 0.17, 2.98, rz + 0.36, 0.025, 4.10, 0.018, MAT.ledWarm, scene, 0, false);
-    for (let s = 0; s < 14; s++) {
-      addBox(swX - 0.05, 1.05 + s * 0.295, rz + 0.11, 0.06, 0.11, 0.17, cardMats[(s + row) % 4], scene, 0, false);
-    }
+    addBox(swX - 0.20, 2.98, rz + 0.36, 0.02, 4.16, 0.016, MAT.ledWarm, scene, 0, false);
   }
-  for (let col = 0; col < 9; col++) {
-    addBox(swX - 0.09, 0.88 + col * 0.525, 1.09, 0.18, 0.022, 2.16, MAT.matteBlack, scene, 0, false);
-  }
+  // Iconic warm-gold LED reflection across the glossy white marble tiles (matches camera #5!)
+  addFloorDecal(xLobbyEast - 1.55, 3.00, 2.75, 4.30, matGoldReflect, 0.009);
 
   // D) NEW 5-TIER STEPPED GOLD-LIT "777 | CARD FACTORY" SLAB ISLAND (new photo #2)
-  //    Right in front of the East Slab Wall with generous browsing walkway!
+  //    Right in front of the East Slab Wall with contact shadow + golden floor reflection!
   (function buildSteppedIsland(cx, cy, lenY, depX, h) {
+    addFloorDecal(cx, cy, depX + 0.55, lenY + 0.55, matContactShadow);
+    addFloorDecal(cx - depX * 0.95, cy, 1.35, lenY + 0.25, matGoldReflect, 0.010);
     const ph = 0.17, tiers = 5;
     addBox(cx, cy, ph * 0.5, depX, lenY, ph, MAT.matteBlack);
     addBox(cx - depX * 0.5 - 0.008, cy, ph * 0.52, 0.012, 0.72, 0.13, MAT.islandBadge, scene, 0, false);
@@ -841,7 +1009,9 @@ function initApp() {
       addBox(xf + 0.012, cy, zt + 0.008, 0.018, inL - 0.04, 0.015, MAT.ledGold, scene, 0, false);
       for (let s = 0; s < 14; s++) {
         const sy = (cy - inL * 0.46) + s * (inL * 0.92 / 13);
+        // Graded PSA white header + colorful holo card art inside acrylic slab
         addBox(xf + sd * 0.48, sy, zt + 0.072, 0.016, 0.09, 0.135, cardMats[(s + t) % 4], scene, 0, false);
+        addBox(xf + sd * 0.47, sy, zt + 0.125, 0.018, 0.082, 0.025, MAT.white, scene, 0, false);
       }
     }
     const gh = h - ph, gz = ph + gh * 0.5;
@@ -855,14 +1025,13 @@ function initApp() {
     }));
   })(xLobbyEast - 1.85, 3.05, 2.45, 0.98, 1.20);
 
-  // E) Front Illuminated Card Cases (3 left + 3 right across 30 ft span), Shoji Screens & West Showcases
+  // E) Front Illuminated Card Cases (real card case photo texture!), Shoji Screens & West Showcases
   [16.2 * FT, 19.2 * FT, 22.2 * FT, 35.8 * FT, 38.8 * FT, 41.8 * FT].forEach((cx) => {
+    addFloorDecal(cx, 0.34, 0.95, 0.72, matContactShadow);
     addBox(cx, 0.34, 1.02, 0.72, 0.44, 2.04, MAT.matteBlack);
-    addBox(cx, 0.56, 1.14, 0.64, 0.02, 1.60, MAT.glass, scene, 0, false);
-    addBox(cx, 0.52, 1.92, 0.60, 0.03, 0.03, MAT.ledCool, scene, 0, false);
-    for (let r = 0; r < 5; r++) {
-      addBox(cx, 0.42, 0.45 + r * 0.30, 0.56, 0.04, 0.14, cardMats[r % 4], scene, 0, false);
-    }
+    addBox(cx, 0.55, 1.06, 0.64, 0.02, 1.82, MAT.cardCasePhoto, scene, 0, false);
+    addBox(cx, 0.57, 1.14, 0.66, 0.015, 1.66, MAT.glass, scene, 0, false);
+    addBox(cx, 0.52, 1.96, 0.60, 0.03, 0.03, MAT.ledCool, scene, 0, false);
   });
   [24.8 * FT, 33.2 * FT].forEach((sx) => {
     addBox(sx, 0.58, 0.90, 0.62, 0.05, 1.80, MAT.shoji);
@@ -894,19 +1063,34 @@ function initApp() {
   addBox(2.55, 1.68, 1.10, 0.28, 0.04, 0.22, MAT.white, scene, 0, false);
   addBox(1.80, 1.66, 0.97, 0.64, 0.36, 0.01, MAT.cardC, scene, 0, false);
 
-  // Black Leather Loveseat backed up to marble desk + Armchair by Bulbasaur + Glass/Black Coffee Table + 3 Ottomans (photo #3!)
-  addBox(2.15, 2.48, 0.28, 1.58, 0.78, 0.34, MAT.leather);
-  addBox(2.15, 2.15, 0.60, 1.58, 0.18, 0.56, MAT.leather);
-  addBox(1.42, 2.48, 0.48, 0.14, 0.78, 0.44, MAT.leather);
-  addBox(2.88, 2.48, 0.48, 0.14, 0.78, 0.44, MAT.leather);
-  // Matching black leather armchair tucked in front of Bulbasaur facing East
-  addBox(0.62, 3.65, 0.28, 0.84, 0.88, 0.34, MAT.leather);
-  addBox(0.28, 3.65, 0.60, 0.18, 0.88, 0.56, MAT.leather);
+  // Black Leather Loveseat (with Le Corbusier chrome tubular frame!) + Armchair + Glass Coffee Table + 3 Ottomans + Contact Shadows
+  addFloorDecal(2.15, 1.65, 2.65, 1.05, matContactShadow);
+  addFloorDecal(2.15, 2.52, 1.95, 1.10, matContactShadow);
+  addBox(2.15, 2.48, 0.28, 1.54, 0.76, 0.32, MAT.leather);
+  addBox(2.15, 2.15, 0.60, 1.54, 0.18, 0.54, MAT.leather);
+  addBox(1.42, 2.48, 0.48, 0.14, 0.76, 0.44, MAT.leather);
+  addBox(2.88, 2.48, 0.48, 0.14, 0.76, 0.44, MAT.leather);
+  // Chrome tubular side rails on loveseat
+  [1.34, 2.96].forEach((rx) => {
+    addBox(rx, 2.48, 0.70, 0.025, 0.78, 0.025, MAT.chrome, scene, 0, false);
+    addBox(rx, 2.48, 0.14, 0.025, 0.78, 0.025, MAT.chrome, scene, 0, false);
+    addBox(rx, 2.86, 0.42, 0.025, 0.025, 0.58, MAT.chrome, scene, 0, false);
+  });
+  // Matching black chrome-frame leather armchair tucked in front of Bulbasaur facing East
+  addFloorDecal(0.62, 3.65, 1.15, 1.15, matContactShadow);
+  addBox(0.62, 3.65, 0.28, 0.82, 0.84, 0.32, MAT.leather);
+  addBox(0.28, 3.65, 0.60, 0.18, 0.84, 0.54, MAT.leather);
+  [3.21, 4.09].forEach((ry) => {
+    addBox(0.62, ry, 0.70, 0.84, 0.025, 0.025, MAT.chrome, scene, 0, false);
+    addBox(1.03, ry, 0.42, 0.025, 0.025, 0.58, MAT.chrome, scene, 0, false);
+  });
+  addFloorDecal(1.95, 3.65, 1.15, 1.15, matContactShadow);
   addBox(1.95, 3.65, 0.44, 0.86, 0.86, 0.025, MAT.glass, scene, 0, false);
   [-0.41, 0.41].forEach((sx) => [-0.41, 0.41].forEach((sy) => {
     addBox(1.95 + sx, 3.65 + sy, 0.22, 0.03, 0.03, 0.44, MAT.matteBlack, scene, 0, false);
   }));
   [[2.82, 3.55], [3.08, 3.98], [2.62, 4.10]].forEach(([ox, oy]) => {
+    addFloorDecal(ox, oy, 0.56, 0.56, matContactShadow);
     addCyl(ox, oy, 0.22, 0.20, 0.38, MAT.leather);
     addCyl(ox, oy, 0.04, 0.205, 0.07, MAT.gold);
   });
@@ -932,6 +1116,7 @@ function initApp() {
   for (let i = 0; i < 6; i++) {
     const cx = 1.38, cy = 6.20 + i * 1.92;
     const tw = 1.84, td = 0.78, th = 0.75;
+    addFloorDecal(cx, cy, tw + 0.55, td + 0.95, matContactShadow);
     addBox(cx, cy, th, tw, td, 0.04, MAT.warmWood);
     [-tw * 0.45, tw * 0.45].forEach((sx) => [-td * 0.43, td * 0.43].forEach((sy) => {
       addBox(cx + sx, cy + sy, th * 0.5, 0.04, 0.04, th, MAT.matteBlack, scene, 0, false);
@@ -1010,6 +1195,8 @@ function initApp() {
   addBox(rnsX - 0.90, rnsY, 0.92, 0.10, 0.46, 0.84, MAT.shanksRed);
   addBox(xDiv + 0.24, rnsY, 1.05, 0.34, 1.90, 2.10, MAT.matteBlack);
   addBox(xDiv + 0.16, rnsY, 2.40, 0.04, 1.25, 0.28, MAT.ripNeon, scene, 0, false);
+  addGlowSprite(xDiv + 0.32, rnsY, 2.40, 0x38bdf8, 1.8, 0.85);
+  addFloorDecal(rnsX, rnsY, 1.55, 2.20, matContactShadow);
 
   // C) BACK OF PARTITION (Y = 40..60 ft): PODCAST + OFFICE + STOCKROOM + GARAGE DOOR
   // Podcast Studio (SW corner behind Partition)
@@ -1017,6 +1204,8 @@ function initApp() {
   addBox(xDiv + 0.09, podY, 1.35, 0.02, 2.55, 2.55, MAT.foam, scene, 0, false);
   for (let s = 0; s < 14; s++) addBox(xDiv + 0.11, yPartition + 0.25 + s * 0.18, 1.35, 0.04, 0.07, 2.55, MAT.lightOak, scene, 0, false);
   addBox(xDiv + 0.16, podY, 2.28, 0.04, 1.15, 0.26, MAT.podNeon, scene, 0, false);
+  addGlowSprite(xDiv + 0.32, podY, 2.28, 0xc084fc, 1.7, 0.85);
+  addFloorDecal(podX, podY, 1.95, 1.95, matContactShadow);
   addBox(xDiv + 2.25, podY, 1.35, 0.04, 2.35, 2.55, MAT.glass, scene, 0, false);
   addBox(xDiv + 2.25, podY, 2.64, 0.07, 2.40, 0.06, MAT.matteBlack);
   addCyl(podX, podY, 0.75, 0.66, 0.05, MAT.warmWood);
@@ -1203,6 +1392,38 @@ function initApp() {
     camState.goalSpherical.radius = Math.min(45, camState.goalSpherical.radius * 1.28);
   });
   document.getElementById("btn-reset").addEventListener("click", () => flyTo("01_dollhouse"));
+
+  // Photorealistic Concept Renders Gallery Modal
+  const RENDERS = [
+    { src: "renders/01_lobby_hero.jpg", label: "1. Lobby Hero", cap: "Updated 30×20 ft Lobby — new twin light-oak & glass Front Desk, 5-tier floating sealed-box shelves, golden 777 neon, Shanks, East LED Slab Wall & new 5-tier stepped gold-lit 777 Slab Island." },
+    { src: "renders/04_lounge_tournament.jpg", label: "2. Lounge & Tournament", cap: "Updated 14×60 ft Lounge & Tournament Hall — Pokémon mural, relocated dark-marble secondary desk, chrome-frame leather seating, Oripa wall cabinet next to Backroom doorway, and 6 horizontal tournament tables." },
+    { src: "renders/02_backroom_vending_ripnship.jpg", label: "3. Vending & Rip n Ship", cap: "New Backroom Front (14×20 ft, front of Partition) — Rip n Ship streaming desk with overhead camera & ring light, TCG & Japanese drink vending machines, microwave refreshment counter, and glass/green Partition." },
+    { src: "renders/03_backroom_podcast_office_stock.jpg", label: "4. Podcast / Office / Stock", cap: "New Backroom Rear (14×20 ft, behind Partition) — glass-walled acoustic wood-slat 777 Podcast Studio, Manager Office with shipping station, 4-tier Stockroom racks & 14 ft Roll-up Garage Door." },
+  ];
+  const galModal = document.getElementById("gallery-modal");
+  const galMain = document.getElementById("gal-main-img");
+  const galCap = document.getElementById("gal-caption");
+  const galThumbs = document.getElementById("gal-thumbs");
+  function selectRender(idx) {
+    const r = RENDERS[idx];
+    if (!r) return;
+    galMain.src = r.src;
+    galCap.textContent = r.cap;
+    galThumbs.querySelectorAll(".gal-thumb").forEach((el, i) => el.classList.toggle("active", i === idx));
+  }
+  RENDERS.forEach((r, idx) => {
+    const el = document.createElement("div");
+    el.className = "gal-thumb" + (idx === 0 ? " active" : "");
+    el.innerHTML = '<img src="' + r.src + '" alt="' + r.label + '" /><span>' + r.label + '</span>';
+    el.addEventListener("click", () => selectRender(idx));
+    galThumbs.appendChild(el);
+  });
+  function openGallery() { galModal.classList.add("open"); }
+  function closeGallery() { galModal.classList.remove("open"); }
+  document.getElementById("btn-gallery").addEventListener("click", openGallery);
+  document.getElementById("btn-gallery-m").addEventListener("click", openGallery);
+  document.getElementById("btn-gal-close").addEventListener("click", closeGallery);
+  galModal.addEventListener("click", (e) => { if (e.target === galModal) closeGallery(); });
 
   // Multi-Touch & Pointer Orbit/Pinch/Pan
   const dom = renderer.domElement;
